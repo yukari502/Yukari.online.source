@@ -23,27 +23,22 @@ const updatedAt = formatTabularDate(aboutEntry?.data.date);
               <span>{SITE_CONFIG.brandStatus}</span>
             </div>
 
-            <div class="specimen-media">
-              <img
-                src="/Pic/Meta/About%20me/image.png"
-                alt="About banner"
-                class="specimen-cover"
-                onerror={`this.src='${SITE_CONFIG.author.coverPlate}'`}
-              />
-            </div>
+            <img
+              src={SITE_CONFIG.author.avatar}
+              alt={SITE_CONFIG.author.name}
+              class="specimen-portrait"
+              width="767"
+              height="767"
+              onerror={`this.src='${SITE_CONFIG.author.coverPlate}'`}
+            />
 
-            <div class="specimen-profile">
-              <img
-                src={SITE_CONFIG.author.avatar}
-                alt={SITE_CONFIG.author.name}
-                class="specimen-avatar"
-                onerror="this.style.display='none'"
-              />
-              <div>
+            <hgroup class="specimen-profile">
+              <div class="specimen-name-row">
                 <h1>{SITE_CONFIG.author.name}</h1>
-                <p class="tnum specimen-handle">{SITE_CONFIG.author.role}</p>
+                <span class="tnum specimen-at">{SITE_CONFIG.author.handle}</span>
               </div>
-            </div>
+              <p class="tnum specimen-handle">{SITE_CONFIG.author.role}</p>
+            </hgroup>
 
             <p class="specimen-bio">{SITE_CONFIG.author.bio}</p>
 
@@ -114,43 +109,45 @@ const updatedAt = formatTabularDate(aboutEntry?.data.date);
     border-block-end: 1px solid var(--color-rule);
   }
 
-  .specimen-media {
-    aspect-ratio: 16 / 10;
-    background: var(--color-surface-muted);
-    border: 1px solid var(--color-rule-strong);
-    overflow: hidden;
-  }
-
-  .specimen-cover {
+  .specimen-portrait {
     display: block;
     inline-size: 100%;
-    block-size: 100%;
+    block-size: auto;
+    aspect-ratio: 1 / 1;
     object-fit: cover;
+    background: var(--color-surface-muted);
+    border: 1px solid var(--color-rule-strong);
   }
 
   .specimen-profile {
-    display: flex;
-    align-items: center;
-    gap: 0.9rem;
+    border-inline-start: 4px solid var(--color-accent);
+    padding-inline-start: 0.85rem;
+    padding-block: 0.1rem;
   }
 
-  .specimen-avatar {
-    inline-size: 60px;
-    block-size: 60px;
-    aspect-ratio: 1 / 1;
-    object-fit: cover;
-    border: 2px solid var(--color-accent);
-    flex-shrink: 0;
+  .specimen-name-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.6rem;
   }
 
   .specimen-profile h1 {
-    font-size: 1.6rem;
+    font-size: clamp(1.5rem, 1.3rem + 0.6vw, 1.85rem);
+    line-height: 1.1;
+  }
+
+  .specimen-at {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--color-text-muted);
   }
 
   .specimen-handle {
     font-size: 0.74rem;
+    line-height: 1.45;
     color: var(--color-text-muted);
-    margin-block-start: 0.2rem;
+    margin-block-start: 0.35rem;
   }
 
   .specimen-bio {
@@ -213,11 +210,6 @@ const updatedAt = formatTabularDate(aboutEntry?.data.date);
     font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.2rem);
   }
 
-  .about-prose > :global(div:first-child) {
-    /* Hide duplicate cover image inside content/about.md when specimen card renders it */
-    display: none;
-  }
-
   .about-colophon {
     display: flex;
     flex-wrap: wrap;
@@ -239,10 +231,6 @@ const updatedAt = formatTabularDate(aboutEntry?.data.date);
   @media (max-width: 900px) {
     .about-grid {
       grid-template-columns: 1fr;
-    }
-
-    .about-prose > :global(div:first-child) {
-      display: none;
     }
   }
 </style>

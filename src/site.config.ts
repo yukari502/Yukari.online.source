@@ -29,7 +29,7 @@ export const SITE_CONFIG = {
     name: 'Yukari',
     handle: '@yukari502',
     role: 'Builder · Tinkerer · Bio, Tech & Side Quests',
-    bio: 'A serial tinkerer fueled by Anime,tech, and curiosity. Notes on Hardware Hacks, Lang-learning, and whatever rabbit hole won this week.',
+    bio: 'A tinkerer fueled by ANIME,GAMES,COMICS, Tech, and curiosity. \n Notes on ACG, Learning, and whatever rabbit hole won this week.',
     avatar: '/Pic/avatar.png',
     coverPlate: '/Pic/hero.jpg',
     githubUrl: 'https://github.com/yukari502',

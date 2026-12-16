@@ -98,7 +98,7 @@ export const SITE_CONFIG = {
      - `githubUrl`: External profile button destination.
   2. **Card Markup & Buttons**:
      - **Homepage Card**: Rendered in `src/pages/index.astro` inside `<aside class="masthead-dossier">` (where the `Dossier / About` and `GitHub` action buttons live).
-     - **About Page Card**: Rendered in `src/pages/about.astro` using `src/components/HoloCard.astro`, displaying `/Pic/Meta/About%20me/image.png` (falling back to `coverPlate`).
+     - **About Page Card**: Rendered in `src/pages/about.astro` using `src/components/HoloCard.astro`, displaying `SITE_CONFIG.author.avatar` in a `1:1` specimen portrait frame (falling back to `coverPlate`) above a typographic author identity block (`name`, `handle`, and `role`).
   3. **About Page Long-Form Prose**: Update `content/about.md` to edit the About page body directly (single source of truth).
 
 ### 2. Switch Domain & Cloudflare Worker Name

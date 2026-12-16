@@ -5,12 +5,6 @@ draft = false
 categories = ['About']
 +++
 
-<div align="center">
-
-![image](/Public/Pic/Meta/About%20me/image.png)
-
-</div>
-
 ### 简单的介绍
 这是一个我的个人博客，不定期写一些奇怪的东西....
 
