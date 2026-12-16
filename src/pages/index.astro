@@ -849,6 +849,13 @@ const latestDate = enrichedPosts[0]?.date ?? '----.--.--';
     }
   }
 
+  /* Hide cover plate in portrait orientation or narrow mobile screens */
+  @media (orientation: portrait), (max-width: 640px) {
+    .plate-frame {
+      display: none;
+    }
+  }
+
   /* Mobile Portrait Precision */
   @media (max-width: 640px) {
     .filter-scroll {
@@ -890,16 +897,35 @@ const latestDate = enrichedPosts[0]?.date ?? '----.--.--';
     if (!feed || !status || cards.length === 0) return;
 
     const total = cards.length;
-    let activeFilter = 'ALL';
+    const validCategories = new Set(filterButtons.map((b) => b.dataset.filter ?? 'ALL'));
 
-    const applyFilter = (category: string) => {
-      activeFilter = category;
+    const syncUrlParams = (cat: string, mode: string) => {
+      try {
+        const url = new URL(window.location.href);
+        if (cat === 'ALL') url.searchParams.delete('cat');
+        else url.searchParams.set('cat', cat);
+
+        if (mode === 'grid') url.searchParams.delete('view');
+        else url.searchParams.set('view', mode);
+
+        window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+      } catch {
+        // Ignore history API errors in restricted contexts
+      }
+    };
+
+    let currentCategory = 'ALL';
+    let currentMode = 'grid';
+
+    const applyFilter = (category: string, syncUrl = true) => {
+      const normalized = validCategories.has(category) ? category : 'ALL';
+      currentCategory = normalized;
       let visibleCount = 0;
       let firstVisibleMarked = false;
 
       cards.forEach((card) => {
         const categories = (card.dataset.categories ?? '').split('|').filter(Boolean);
-        const matches = category === 'ALL' || categories.includes(category);
+        const matches = normalized === 'ALL' || categories.includes(normalized);
         card.hidden = !matches;
         card.classList.remove('entry-lead');
 
@@ -913,54 +939,63 @@ const latestDate = enrichedPosts[0]?.date ?? '----.--.--';
       });
 
       filterButtons.forEach((btn) => {
-        const isCurrent = btn.dataset.filter === category;
+        const isCurrent = btn.dataset.filter === normalized;
         btn.classList.toggle('is-active', isCurrent);
         btn.setAttribute('aria-pressed', isCurrent ? 'true' : 'false');
       });
 
       status.textContent =
-        category === 'ALL'
+        normalized === 'ALL'
           ? `SHOWING ${visibleCount} OF ${total} ENTRIES`
-          : `FILTERED: ${category} · ${visibleCount} ENTRIES`;
+          : `FILTERED: ${normalized} · ${visibleCount} ENTRIES`;
+
+      if (syncUrl) syncUrlParams(currentCategory, currentMode);
+    };
+
+    const applyViewMode = (mode: 'grid' | 'list', syncUrl = true) => {
+      currentMode = mode;
+      feed.setAttribute('data-mode', mode);
+      viewButtons.forEach((b) => {
+        const isCurrent = b.dataset.viewMode === mode;
+        b.classList.toggle('is-active', isCurrent);
+        b.setAttribute('aria-pressed', isCurrent ? 'true' : 'false');
+      });
+      try {
+        sessionStorage.setItem('home-view-mode', mode);
+      } catch {
+        // Ignore storage restrictions
+      }
+      if (syncUrl) syncUrlParams(currentCategory, currentMode);
     };
 
     filterButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
-        applyFilter(btn.dataset.filter ?? 'ALL');
+        applyFilter(btn.dataset.filter ?? 'ALL', true);
       });
     });
 
     viewButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
         const mode = btn.dataset.viewMode === 'list' ? 'list' : 'grid';
-        feed.setAttribute('data-mode', mode);
-        viewButtons.forEach((b) => {
-          const isCurrent = b === btn;
-          b.classList.toggle('is-active', isCurrent);
-          b.setAttribute('aria-pressed', isCurrent ? 'true' : 'false');
-        });
-        try {
-          sessionStorage.setItem('home-view-mode', mode);
-        } catch {
-          // Ignore storage restrictions
-        }
+        applyViewMode(mode, true);
       });
     });
 
-    // Restore session view mode preference cleanly
+    // Hydrate initial filter & view state from URL params or sessionStorage
+    const params = new URLSearchParams(window.location.search);
+    const paramCat = params.get('cat');
+    const paramView = params.get('view');
+
+    let savedMode: string | null = null;
     try {
-      const savedMode = sessionStorage.getItem('home-view-mode');
-      if (savedMode === 'list') {
-        const listBtn = viewButtons.find((b) => b.dataset.viewMode === 'list');
-        listBtn?.click();
-      }
+      savedMode = sessionStorage.getItem('home-view-mode');
     } catch {
-      // Ignore storage restrictions
+      savedMode = null;
     }
 
-    if (activeFilter !== 'ALL') {
-      applyFilter(activeFilter);
-    }
+    const initialMode = paramView === 'list' || (!paramView && savedMode === 'list') ? 'list' : 'grid';
+    applyViewMode(initialMode, false);
+    applyFilter(paramCat ?? 'ALL', false);
   };
 
   document.addEventListener('astro:page-load', setupHomeFeed);

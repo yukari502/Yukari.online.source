@@ -1,9 +1,9 @@
 +++
 title = "Webmaster's Manual"
-date = 2026-12-16T17:30:00+08:00
+date = 2026-12-16T18:20:00+08:00
 draft = false
 categories = ['Odds_and_ends']
-description = "Technical architecture, Neo-Swiss design system, responsive layout mechanics, and maintenance guidelines for the blog."
+description = "Technical architecture, Neo-Swiss design system, responsive layout mechanics, and configuration playbook for the blog."
 +++
 
 Welcome to the technical manual for this blog. Built on **Astro**, the site uses a functional **Neo-Swiss** grid system engineered for both desktop landscape and mobile portrait viewports, with native light and dark mode support.
@@ -20,9 +20,9 @@ You are free to fork, modify, and distribute the source code under AGPLv3. Howev
 ## Tech Stack
 
 - **Core Framework**: [Astro (v7+)](https://astro.build/) — Static Site Generator (SSG) with `<ClientRouter />` View Transitions.
-- **Styling**: Native CSS (`color-scheme`, `light-dark()`, CSS Grid, Container/Media queries, Scroll-Driven Animations, and `forced-colors` support).
-- **Content Management**: Astro Content Layer API (`astro/loaders`) with TOML/YAML Markdown frontmatter.
-- **Markdown Enhancements**: `remark-math`, `rehype-katex` (LaTeX equations), custom `rehypePublicPath` plugin, and dynamic ESM Mermaid diagram rendering.
+- **Styling**: Native CSS (`color-scheme`, `light-dark()`, CSS Grid, Anchor Positioning + fallback, Scroll-Driven Animations, and `forced-colors` support).
+- **Content Management**: Astro Content Layer API (`astro/loaders`) for `posts` (`content/posts/`) and `pages` (`content/about.md`).
+- **Markdown Enhancements**: `@astrojs/markdown-remark` `unified()` processor with `remark-math`, `rehype-katex` (LaTeX equations), custom `rehypePublicPath` plugin, and dynamic ESM Mermaid diagram rendering.
 - **Comments**: [Giscus](https://giscus.app/) (GitHub Discussions), theme-synchronized dynamically with the active color scheme.
 - **Hosting & Adapter**: Cloudflare (`@astrojs/cloudflare` + `wrangler.jsonc` static asset deployment).
 
@@ -33,8 +33,8 @@ You are free to fork, modify, and distribute the source code under AGPLv3. Howev
 ```text
 .
 ├── content/
-│   ├── category_order.json         # Explicit category ordering for sidebar trees
-│   ├── about.md                    # Author reference notes
+│   ├── category_order.json         # Explicit category ordering for sidebar trees & filters
+│   ├── about.md                    # Single source of truth rendered by src/pages/about.astro
 │   └── posts/                      # Markdown articles grouped by category folders
 ├── public/
 │   ├── Audio/                      # Local audio assets (/Audio/...)
@@ -43,24 +43,25 @@ You are free to fork, modify, and distribute the source code under AGPLv3. Howev
 │   └── favicon.svg
 ├── src/
 │   ├── site.config.ts              # Central branding, provisional status, author, category palette, Giscus
-│   ├── content.config.ts           # Astro content collection schema
+│   ├── content.config.ts           # Astro content collections (posts + pages)
 │   ├── utils/
-│   │   └── posts.ts                # Post queries, deterministic category metadata, reading stats, date formatters
+│   │   └── posts.ts                # Post queries, category metadata & fallback, reading stats, date formatters
 │   ├── styles/
 │   │   └── global.css              # Design tokens, light-dark() palette, prose styles, forced-colors rules
 │   ├── layouts/
-│   │   └── Layout.astro            # Sticky masthead, responsive popover menu, theme toggle, Mermaid & table helpers
+│   │   └── Layout.astro            # Sticky masthead, popover menu, theme toggle, OpenGraph, Lightbox, Mermaid
 │   ├── components/
-│   │   ├── Search.astro            # Modal <dialog> full-text search command palette
+│   │   ├── Search.astro            # Inline header combobox + Top-Layer dropdown search with category filters
 │   │   └── HoloCard.astro          # Pointer-tilt specimen card (desktop fine-pointer only)
 │   └── pages/
-│       ├── index.astro             # Masthead grid, category spectrum bar, filterable Grid/Index feed, sticky directory
-│       ├── about.astro             # Author dossier and Q&A
-│       ├── search-index.json.ts    # Prerendered JSON index for client-side search
+│       ├── index.astro             # Masthead grid, spectrum bar, URL-synced Grid/Index feed, sticky directory
+│       ├── about.astro             # Specimen card + content/about.md dossier renderer
+│       ├── 404.astro               # Swiss 404 error page with search and archive shortcuts
+│       ├── search-index.json.ts    # Lightweight prerendered JSON index (titles, headings, trimmed body)
 │       └── posts/
 │           ├── index.astro         # Chronological year/month ledger with category filters
-│           └── [...slug].astro     # Article reader, sticky TOC, prev/next pager, swipeable mobile drawer
-├── astro.config.mjs                # Astro integrations, markdown plugins, and Cloudflare adapter
+│           └── [...slug].astro     # Article reader, sticky TOC, category pager, Back-to-Top, mobile drawer
+├── astro.config.mjs                # Astro integrations, unified() markdown pipeline, Cloudflare adapter
 ├── wrangler.jsonc                  # Cloudflare Workers static assets configuration
 └── package.json
 ```
@@ -82,54 +83,68 @@ export const SITE_CONFIG = {
   brandPrimary: 'YOUR',
   brandSeparator: '//',
   brandSecondary: 'BLOG',
-  brandStatus: 'EST. 2026', // Replace "PROVISIONAL" or leave "" to adjust status badge
+  brandStatus: 'EST. 2026',
   domainNote: 'yourdomain.com',
   // ...
 };
 ```
 
-- **Header & Footer Badges**: Updating `brandPrimary`, `brandSeparator`, `brandSecondary`, `brandStatus`, and `domainNote` updates the sticky masthead, search modal eyebrow, page `<title>` defaults, and footer simultaneously. If you want to remove the `PROVISIONAL` pill completely, remove `<span class="logo-status">...</span>` in `src/layouts/Layout.astro`.
-- **Author Dossier & Cover Plate**: Replace `public/Pic/avatar.png` and `public/Pic/hero.jpg`, or point `author.avatar` and `author.coverPlate` in `src/site.config.ts` to new files under `public/Pic/`. Update `src/pages/about.astro` if you change the Q&A text.
+- **Header & Footer Badges**: Updating `brandPrimary`, `brandSeparator`, `brandSecondary`, `brandStatus`, and `domainNote` updates the sticky masthead, page `<title>` defaults, and footer (including the `COLOPHON` copyright line) simultaneously. To remove the `PROVISIONAL` pill entirely, set `brandStatus: ''` in `src/site.config.ts`.
+- **Editing the Author Introduction Card & Cover Plate**:
+  1. **Text, Avatar & Images (`src/site.config.ts`)**: Edit `SITE_CONFIG.author`:
+     - `name`, `handle`, `role`, `bio`: Displayed on the homepage card and `/about` specimen card.
+     - `avatar`: Author portrait path (default `/Pic/avatar.png` → `public/Pic/avatar.png`).
+     - `coverPlate`: Cover plate image on the homepage card (default `/Pic/hero.jpg` → `public/Pic/hero.jpg`). Automatically hidden in portrait orientation and narrow mobile viewports (`@media (orientation: portrait), (max-width: 640px)`) so it never obstructs vertical reading.
+     - `githubUrl`: External profile button destination.
+  2. **Card Markup & Buttons**:
+     - **Homepage Card**: Rendered in `src/pages/index.astro` inside `<aside class="masthead-dossier">` (where the `Dossier / About` and `GitHub` action buttons live).
+     - **About Page Card**: Rendered in `src/pages/about.astro` using `src/components/HoloCard.astro`, displaying `/Pic/Meta/About%20me/image.png` (falling back to `coverPlate`).
+  3. **About Page Long-Form Prose**: Update `content/about.md` to edit the About page body directly (single source of truth).
 
 ### 2. Switch Domain & Cloudflare Worker Name
 
-1. **`astro.config.mjs`**: Change `site: 'https://yukari.online'` to your final HTTPS origin (required for `@astrojs/sitemap` and canonical URLs).
+1. **`astro.config.mjs`**: Change `site: 'https://yukari.online'` to your final HTTPS origin (required for `@astrojs/sitemap` and canonical/OpenGraph URLs).
 2. **`wrangler.jsonc`**: Change `"name": "astro-temp"` to your Cloudflare Worker/Pages project name if deploying via Wrangler CLI.
 3. **Cloudflare Dashboard**: Bind your custom domain under **Workers & Pages → Settings → Domains & Routes**, then redeploy.
 
-### 3. Customize Colors, Fonts & Swiss Grid Tokens
+### 3. Adding a New Category (Automatic Fallback vs. Manual Customization)
+
+When you create a new category in an article's `categories = ['New_Category']` frontmatter, **manual registration is optional**:
+
+- **Automatic Fallback (Zero Config)**: If you do not edit any config files, `getCategoryMeta()` in `src/utils/posts.ts` automatically generates:
+  - A two-digit index code (`05`, `06`, etc.)
+  - An automatic short label (first 4 ASCII alphanumeric characters, or `C05` for non-ASCII names)
+  - A deterministic accent color selected from the 6-color Swiss palette (`vermilion`, `cobalt`, `chlorophyll`, `ochre`, `violet`, `magenta`)
+- **Manual Customization (Recommended for Custom Code, Color & Order)**:
+  1. **Pin Display Order**: Add `'New_Category'` to `content/category_order.json` at your preferred position (unlisted categories sort alphabetically at the end).
+  2. **Assign Custom Code, Short Label & Color**: Add an entry under `SITE_CONFIG.categories` in `src/site.config.ts`:
+     ```ts
+     New_Category: {
+       code: '05',
+       shortLabel: 'BIOL',
+       accentVar: 'var(--cat-ochre)', // or --cat-vermilion / --cat-cobalt / --cat-chlorophyll / --cat-violet / --cat-magenta
+     },
+     ```
+
+### 4. Customize Colors, Fonts & Swiss Grid Tokens
 
 All theme variables live at the top of `src/styles/global.css`:
 
 - **Paper & Ink Surfaces (`:root`)**:
-  - `--bg-light` / `--bg-dark`: Main canvas backgrounds (currently `#f2efe9` warm newsprint and `#0c0d10` deep carbon).
-  - `--surface-light` / `--surface-dark` & `--surface-elevated-*`: Card and modal backgrounds.
-  - `--ink-light` / `--ink-dark` & `--ink-muted-*`: Primary and secondary text colors (keep `>= 4.5:1` contrast).
+  - `--bg-light` / `--bg-dark`: Main canvas backgrounds (`#f2efe9` warm newsprint / `#0c0d10` deep carbon).
+  - `--surface-light` / `--surface-dark` & `--surface-elevated-*`: Card and dropdown backgrounds.
+  - `--ink-light` / `--ink-dark` & `--ink-muted-*`: Primary and muted text colors (maintain `>= 4.5:1` contrast).
 - **Accent Palette**:
-  - `--color-accent`: Primary Swiss signal color (`light-dark(#d63315, #ff5b37)`).
-  - `--color-cobalt`, `--color-emerald`, `--color-ochre`, `--color-violet`, `--color-magenta`: Used for category stripes, spectrum bar, and UI badges.
-  - Legacy fallback values inside `@supports not (color: light-dark(white, black))` should be updated if you modify the main tokens.
+  - `--color-accent`, `--color-cobalt`, `--color-emerald`, `--color-ochre`, `--color-violet`, `--color-magenta`.
+  - Also update the legacy fallback block under `@supports not (color: light-dark(white, black))` if modifying base colors.
 - **Background Grid**: Edit `body { background-image: ...; background-size: 48px 48px; }` in `src/styles/global.css` to adjust or remove the drafting-table hairline grid.
 - **Typography**: Update the Google Fonts `<link>` in `src/layouts/Layout.astro` and `--font-display` / `--font-sans` / `--font-mono` in `src/styles/global.css`.
-
-### 4. Add or Reorder Categories
-
-1. **Order**: Add new category folder/tag names to `content/category_order.json` in the exact order they should appear in the homepage directory, filter bar, and article sidebar.
-2. **Color & Code**: Add an entry under `SITE_CONFIG.categories` in `src/site.config.ts`:
-   ```ts
-   New_Category: {
-     code: '05',
-     shortLabel: 'CODE',
-     accentVar: 'var(--cat-ochre)',
-   }
-   ```
-   If omitted, `getCategoryMeta()` in `src/utils/posts.ts` automatically assigns a two-digit code and deterministic accent color.
 
 ### 5. Configure Giscus Comments
 
 1. Enable **GitHub Discussions** on your target repository and install the [Giscus App](https://github.com/apps/giscus).
 2. Generate your `repoId` and `categoryId` at [giscus.app](https://giscus.app/).
-3. Update `SITE_CONFIG.giscus` inside `src/site.config.ts` (`repo`, `repoId`, `category`, `categoryId`, `mapping`, `lang`). Light/dark theme switching is handled automatically by `src/pages/posts/[...slug].astro` and `src/layouts/Layout.astro`.
+3. Update `SITE_CONFIG.giscus` inside `src/site.config.ts` (`repo`, `repoId`, `category`, `categoryId`, `mapping`, `lang`). Light/dark theme switching is synchronized automatically.
 
 ---
 
@@ -164,12 +179,7 @@ Store images, audio, or video inside `public/Pic/`, `public/Audio/`, or `public/
 <video controls src="/Public/Video/sample.mp4"></video>
 ```
 
-At build time, `rehypePublicPath` in `astro.config.mjs` automatically strips the `/Public` prefix so URLs resolve against static root assets.
-
-### 3. Category Ordering & Colors
-
-- **Sidebar & Filter Order**: Controlled by `content/category_order.json`. Unlisted categories are appended alphabetically.
-- **Category Accents & Index Codes**: Configured in `SITE_CONFIG.categories` inside `src/site.config.ts`. Any new category not explicitly mapped receives a deterministic fallback color token and two-digit index code via `getCategoryMeta()` in `src/utils/posts.ts`.
+At build time, `rehypePublicPath` in `astro.config.mjs` strips the `/Public` prefix so URLs resolve against static root assets. Clicking any image inside an article opens the native `<dialog>` lightbox preview.
 
 ---
 
@@ -179,17 +189,17 @@ At build time, `rehypePublicPath` in `astro.config.mjs` automatically strips the
 
 - `<meta name="color-scheme" content="light dark">` is declared in `Layout.astro` and synchronized before first paint via an inline script reading `localStorage.getItem('color-scheme')` (and re-applied on `astro:after-swap`).
 - CSS maps explicit overrides back to `:root` via `:has(> head > meta[name="color-scheme"][content="dark" | "light"])`, while `light-dark()` tokens in `src/styles/global.css` handle component surfaces, ink contrast, scrollbars, and category accents.
-- Toggling themes in the masthead overrides `localStorage` only when diverging from the OS preference and clears the override when returning to match the OS preference.
 
-### 2. Responsive Navigation & Mobile Article Drawer
+### 2. Inline Dropdown Search (`src/components/Search.astro`)
 
-- **Masthead (`Layout.astro`)**: Uses a `ResizeObserver` to measure whether the primary `<nav>` links fit inline; when space is constrained (mobile portrait), the same `<ul>` switches declaratively to a native `popover="auto"` menu anchored to the `MENU` trigger.
-- **Article Reader (`src/pages/posts/[...slug].astro`)**: Desktop landscape renders a sticky left rail with live TOC highlighting (`IntersectionObserver`) and the category tree. Mobile portrait reveals a floating `TOC / INDEX` button opening a swipeable modal `<dialog>` drawer driven by CSS `scroll-snap-type: x mandatory` and scroll-driven backdrop fade (`animation-timeline: scroll()`).
+- **Desktop**: Uses an inline combobox input right inside the sticky masthead (`/` or `Ctrl/Cmd + K` focuses immediately) paired with a Top-Layer `popover="manual"` dropdown anchored beneath it (CSS Anchor Positioning with `getBoundingClientRect()` fallback).
+- **Mobile Portrait**: Clicking the search icon expands a full-width search bar directly underneath the header with a viewport-bounded dropdown (`max-block-size: min(56dvh, 420px)`).
+- Supports category scoping pills inside the dropdown, recent-entry quick picks on empty input, heading/title/body match scoring, and full arrow-key navigation.
 
-### 3. Search Index & Modal Palette
+### 3. Homepage URL State & Article Reader UX
 
-- `src/pages/search-index.json.ts` prerenders a clean JSON index of all non-draft posts (stripping markdown and LaTeX syntax).
-- `src/components/Search.astro` renders a native modal `<dialog closedby="any">` (with pointer-bounds light-dismiss fallback for browsers lacking `closedby`), keyboard shortcuts (`/` and `Ctrl/Cmd + K`), `Esc` dismissal, and highlighted excerpts.
+- **Homepage (`src/pages/index.astro`)**: Syncs category filter (`?cat=...`) and `GRID` / `INDEX` view mode (`?view=list`) to the URL via `history.replaceState` so filtered views are shareable and survive refresh.
+- **Article Reader (`src/pages/posts/[...slug].astro`)**: Desktop landscape displays a sticky TOC + directory rail; mobile portrait provides a swipeable `<dialog>` drawer (`scroll-snap-type: x mandatory`) and a sentinel-driven `↑ TOP` button. Adjacent navigation prefers entries within the same primary category before falling back to the global timeline.
 
 ---
 

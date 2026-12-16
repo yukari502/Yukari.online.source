@@ -25,13 +25,34 @@ const { Content, headings } = await render(post);
 const allPosts = await getPublishedPosts();
 const categoryTree = buildCategoryTree(allPosts);
 
-const currentIndex = allPosts.findIndex((p) => p.id === post.id);
-const prevPost = currentIndex > 0 ? allPosts[currentIndex - 1] : null;
-const nextPost = currentIndex >= 0 && currentIndex < allPosts.length - 1 ? allPosts[currentIndex + 1] : null;
-
 const currentCategories = post.data.categories ?? [];
 const primaryCat = currentCategories[0] ?? 'Uncategorized';
+const currentIndex = allPosts.findIndex((p) => p.id === post.id);
 const primaryMeta = getCategoryMeta(primaryCat, Math.max(currentIndex, 0));
+
+// Prefer adjacent entries within the same primary category; fall back to site-wide timeline
+const sameCategoryPosts = allPosts.filter((p) => (p.data.categories ?? []).includes(primaryCat));
+const sameCatIndex = sameCategoryPosts.findIndex((p) => p.id === post.id);
+const useCategoryPager = sameCategoryPosts.length > 1 && sameCatIndex !== -1;
+
+const prevPost = useCategoryPager
+  ? sameCatIndex > 0
+    ? sameCategoryPosts[sameCatIndex - 1]
+    : null
+  : currentIndex > 0
+    ? allPosts[currentIndex - 1]
+    : null;
+
+const nextPost = useCategoryPager
+  ? sameCatIndex < sameCategoryPosts.length - 1
+    ? sameCategoryPosts[sameCatIndex + 1]
+    : null
+  : currentIndex >= 0 && currentIndex < allPosts.length - 1
+    ? allPosts[currentIndex + 1]
+    : null;
+
+const prevLabel = useCategoryPager ? `← NEWER IN ${primaryMeta.shortLabel}` : '← NEWER ENTRY';
+const nextLabel = useCategoryPager ? `OLDER IN ${primaryMeta.shortLabel} →` : 'OLDER ENTRY →';
 
 const rawBody = 'body' in post && typeof post.body === 'string' ? post.body : '';
 const stats = computeReadingStats(rawBody);
@@ -43,7 +64,11 @@ const description = getPostSummary(post);
   title={`${post.data.title || post.id} — ${SITE_CONFIG.brandPrimary} ${SITE_CONFIG.brandSecondary}`}
   description={description}
   showProgressBar={true}
+  ogType="article"
 >
+  <!-- Sentinel observed for showing the Back-to-Top control -->
+  <div id="article-top-sentinel" class="scroll-sentinel" aria-hidden="true"></div>
+
   <div class="swiss-shell article-layout">
     <!-- Desktop Left Sticky Rail: TOC & Category Index -->
     <aside class="article-rail" aria-label="Article table of contents and directory">
@@ -52,7 +77,16 @@ const description = getPostSummary(post);
           <details open class="rail-section">
             <summary class="rail-summary">
               <span class="tnum">01 // CONTENTS</span>
-              <svg class="fold-chevron" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <svg
+                class="fold-chevron"
+                aria-hidden="true"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+              >
                 <polyline points="6 9 12 15 18 9"></polyline>
               </svg>
             </summary>
@@ -73,7 +107,16 @@ const description = getPostSummary(post);
         <details open class="rail-section">
           <summary class="rail-summary">
             <span class="tnum">02 // DIRECTORY</span>
-            <svg class="fold-chevron" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <svg
+              class="fold-chevron"
+              aria-hidden="true"
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+            >
               <polyline points="6 9 12 15 18 9"></polyline>
             </svg>
           </summary>
@@ -86,7 +129,11 @@ const description = getPostSummary(post);
                   <details class="category-details" open={isCurrentCat ? true : undefined}>
                     <summary class="category-summary">
                       <span class="cat-title-group">
-                        <span class="cat-swatch" style={`--chip-accent: ${meta.accentVar};`} aria-hidden="true"></span>
+                        <span
+                          class="cat-swatch"
+                          style={`--chip-accent: ${meta.accentVar};`}
+                          aria-hidden="true"
+                        ></span>
                         <span class="cat-name">{cat}</span>
                       </span>
                       <span class="cat-count">{catPosts.length}</span>
@@ -94,7 +141,10 @@ const description = getPostSummary(post);
                     <ul class="category-posts" style={`--chip-accent: ${meta.accentVar};`}>
                       {catPosts.map((p) => (
                         <li>
-                          <a href={`/posts/${p.id}`} aria-current={p.id === post.id ? 'page' : undefined}>
+                          <a
+                            href={`/posts/${p.id}`}
+                            aria-current={p.id === post.id ? 'page' : undefined}
+                          >
                             {p.data.title || p.id}
                           </a>
                         </li>
@@ -113,15 +163,21 @@ const description = getPostSummary(post);
     <article class="article-main">
       <header class="article-header swiss-panel" style={`--article-accent: ${primaryMeta.accentVar};`}>
         <div class="article-crumbs">
-          <a href="/" class="crumb-back tnum">← INDEX</a>
+          <a href={`/?cat=${encodeURIComponent(primaryCat)}`} class="crumb-back tnum">
+            ← {primaryMeta.shortLabel} INDEX
+          </a>
           <div class="crumb-cats">
             {currentCategories.map((cat, idx) => {
               const meta = getCategoryMeta(cat, idx);
               return (
-                <span class="cat-chip" style={`--chip-accent: ${meta.accentVar};`}>
+                <a
+                  href={`/?cat=${encodeURIComponent(cat)}`}
+                  class="cat-chip"
+                  style={`--chip-accent: ${meta.accentVar};`}
+                >
                   <span class="cat-chip-code">{meta.code}</span>
                   <span>{cat}</span>
-                </span>
+                </a>
               );
             })}
           </div>
@@ -149,7 +205,7 @@ const description = getPostSummary(post);
         <nav class="article-pager" aria-label="Adjacent articles">
           {prevPost ? (
             <a href={`/posts/${prevPost.id}`} class="pager-card swiss-panel">
-              <span class="eyebrow tnum">← NEWER ENTRY</span>
+              <span class="eyebrow tnum">{prevLabel}</span>
               <span class="pager-title">{prevPost.data.title || prevPost.id}</span>
             </a>
           ) : (
@@ -158,7 +214,7 @@ const description = getPostSummary(post);
 
           {nextPost ? (
             <a href={`/posts/${nextPost.id}`} class="pager-card swiss-panel pager-card-next">
-              <span class="eyebrow tnum">OLDER ENTRY →</span>
+              <span class="eyebrow tnum">{nextLabel}</span>
               <span class="pager-title">{nextPost.data.title || nextPost.id}</span>
             </a>
           ) : (
@@ -186,22 +242,41 @@ const description = getPostSummary(post);
     </article>
   </div>
 
-  <!-- Mobile Portrait Floating Trigger -->
-  <button
-    id="article-drawer-open"
-    type="button"
-    class="mobile-drawer-trigger tnum"
-    aria-label="Open table of contents and directory"
-    aria-expanded="false"
-    aria-controls="article-drawer"
-  >
-    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-      <line x1="3" y1="6" x2="21" y2="6"></line>
-      <line x1="3" y1="12" x2="15" y2="12"></line>
-      <line x1="3" y1="18" x2="21" y2="18"></line>
-    </svg>
-    <span>TOC / INDEX</span>
-  </button>
+  <!-- Floating Back-to-Top + Mobile Portrait TOC Trigger -->
+  <div class="floating-controls">
+    <a
+      id="back-to-top-btn"
+      href="#main-content"
+      class="back-to-top-btn tnum"
+      aria-label="Scroll back to top"
+    >
+      ↑ TOP
+    </a>
+
+    <button
+      id="article-drawer-open"
+      type="button"
+      class="mobile-drawer-trigger tnum"
+      aria-label="Open table of contents and directory"
+      aria-expanded="false"
+      aria-controls="article-drawer"
+    >
+      <svg
+        aria-hidden="true"
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+      >
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="12" x2="15" y2="12"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+      <span>TOC / INDEX</span>
+    </button>
+  </div>
 
   <!-- Native Modal Swipeable Navigation Drawer for Mobile Portrait -->
   <dialog id="article-drawer" class="Drawer" aria-label="Article table of contents and directory">
@@ -216,7 +291,15 @@ const description = getPostSummary(post);
             aria-label="Close navigator"
             autofocus
           >
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+            >
               <path d="M18 6 6 18M6 6l12 12"></path>
             </svg>
           </button>
@@ -253,7 +336,11 @@ const description = getPostSummary(post);
                     <details class="category-details" open={isCurrentCat ? true : undefined}>
                       <summary class="category-summary">
                         <span class="cat-title-group">
-                          <span class="cat-swatch" style={`--chip-accent: ${meta.accentVar};`} aria-hidden="true"></span>
+                          <span
+                            class="cat-swatch"
+                            style={`--chip-accent: ${meta.accentVar};`}
+                            aria-hidden="true"
+                          ></span>
                           <span class="cat-name">{cat}</span>
                         </span>
                         <span class="cat-count">{catPosts.length}</span>
@@ -284,6 +371,15 @@ const description = getPostSummary(post);
 </Layout>
 
 <style>
+  .scroll-sentinel {
+    position: absolute;
+    inset-block-start: 420px;
+    inline-size: 1px;
+    block-size: 1px;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
   .article-layout {
     display: grid;
     grid-template-columns: 280px minmax(0, 1fr);
@@ -356,19 +452,19 @@ const description = getPostSummary(post);
   .toc-link {
     display: block;
     font-size: 0.82rem;
+    font-weight: 500;
     line-height: 1.4;
     color: var(--color-text-muted);
-    padding-block: 0.16rem;
-    padding-inline-start: 0.5rem;
+    padding: 0.2rem 0.45rem;
     border-inline-start: 2px solid transparent;
-    transition: color 0.15s ease, border-color 0.15s ease;
+    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
   }
 
   .toc-link:hover,
   .toc-link.is-active {
     color: var(--color-text);
     border-inline-start-color: var(--color-accent);
-    font-weight: 600;
+    background: color-mix(in oklab, var(--color-surface-muted) 75%, transparent);
   }
 
   /* Article Main */
@@ -413,6 +509,10 @@ const description = getPostSummary(post);
     display: flex;
     flex-wrap: wrap;
     gap: 0.45rem;
+  }
+
+  .crumb-cats .cat-chip:hover {
+    border-color: var(--chip-accent);
   }
 
   .article-title {
@@ -498,13 +598,49 @@ const description = getPostSummary(post);
     font-size: 1.35rem;
   }
 
-  /* Mobile Floating Button */
-  .mobile-drawer-trigger {
-    display: none;
+  /* Floating Controls (Back to Top + Mobile TOC) */
+  .floating-controls {
     position: fixed;
     inset-block-end: 1.25rem;
     inset-inline-end: 1.25rem;
     z-index: 45;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .back-to-top-btn {
+    min-block-size: 40px;
+    padding: 0 0.8rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-surface-elevated);
+    color: var(--color-text);
+    border: 2px solid var(--color-rule-strong);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    font-size: 0.74rem;
+    font-weight: 700;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease, background-color 0.15s ease;
+  }
+
+  .back-to-top-btn.is-visible {
+    visibility: visible;
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .back-to-top-btn:hover {
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+    border-color: var(--color-accent);
+  }
+
+  .mobile-drawer-trigger {
+    display: none;
     min-block-size: 44px;
     padding: 0 0.95rem;
     align-items: center;
@@ -707,7 +843,11 @@ const description = getPostSummary(post);
 
     // 2. Highlight active heading in desktop TOC
     const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('.toc-link[data-toc-slug]'));
-    const headings = Array.from(document.querySelectorAll<HTMLElement>('.article-prose h1[id], .article-prose h2[id], .article-prose h3[id], .article-prose h4[id]'));
+    const headings = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        '.article-prose h1[id], .article-prose h2[id], .article-prose h3[id], .article-prose h4[id]'
+      )
+    );
     let headingObserver: IntersectionObserver | null = null;
 
     if (tocLinks.length > 0 && headings.length > 0 && 'IntersectionObserver' in window) {
@@ -725,7 +865,28 @@ const description = getPostSummary(post);
       headings.forEach((h) => headingObserver?.observe(h));
     }
 
-    // 3. Swipeable Native Modal Drawer for mobile portrait
+    // 3. Back-to-Top sentinel observer (respecting focus when hidden)
+    const sentinel = document.getElementById('article-top-sentinel');
+    const backToTopBtn = document.getElementById('back-to-top-btn');
+    let sentinelObserver: IntersectionObserver | null = null;
+
+    if (sentinel && backToTopBtn && 'IntersectionObserver' in window) {
+      sentinelObserver = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry) return;
+          const scrolledPast = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+          backToTopBtn.classList.toggle('is-visible', scrolledPast);
+          if (!scrolledPast && document.activeElement === backToTopBtn) {
+            backToTopBtn.blur();
+          }
+        },
+        { threshold: 0 }
+      );
+      sentinelObserver.observe(sentinel);
+    }
+
+    // 4. Swipeable Native Modal Drawer for mobile portrait
     const drawer = document.getElementById('article-drawer') as HTMLDialogElement | null;
     const openBtn = document.getElementById('article-drawer-open');
     const closeBtn = document.getElementById('article-drawer-close');
@@ -776,7 +937,10 @@ const description = getPostSummary(post);
 
     const onScrollerScroll = () => {
       if (!drawer || !scroller || !sheet) return;
-      const ratio = Math.max(0, Math.min(1, 1 - scroller.scrollLeft / Math.max(sheet.offsetWidth, 1)));
+      const ratio = Math.max(
+        0,
+        Math.min(1, 1 - scroller.scrollLeft / Math.max(sheet.offsetWidth, 1))
+      );
       drawer.style.setProperty('--drawer-backdrop', String(ratio));
     };
 
@@ -815,6 +979,7 @@ const description = getPostSummary(post);
 
     window.__articleReaderCleanup = () => {
       headingObserver?.disconnect();
+      sentinelObserver?.disconnect();
       drawerObserver?.disconnect();
       openBtn?.removeEventListener('click', onOpenClick);
       closeBtn?.removeEventListener('click', onCloseClick);

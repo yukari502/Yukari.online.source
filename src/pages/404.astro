@@ -1,0 +1,101 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { SITE_CONFIG } from '../site.config';
+---
+
+<Layout title={`404 — ${SITE_CONFIG.brandPrimary} ${SITE_CONFIG.brandSecondary}`}>
+  <div class="swiss-shell not-found-page">
+    <section class="not-found-panel swiss-panel">
+      <div class="nf-meta tnum">
+        <span class="eyebrow">HTTP STATUS // 404</span>
+        <span class="eyebrow">SIGNAL LOST</span>
+      </div>
+
+      <h1 class="nf-code tnum">404</h1>
+      <p class="nf-title">Entry or route not found.</p>
+      <p class="nf-desc">
+        The requested document may have been moved, renamed, or removed from the archive index.
+      </p>
+
+      <div class="nf-actions">
+        <a href="/" class="nf-btn nf-btn-primary tnum">← RETURN TO INDEX</a>
+        <a href="/posts" class="nf-btn tnum">BROWSE ARCHIVES</a>
+        <button type="button" class="nf-btn tnum" data-search-open>SEARCH ARCHIVES</button>
+      </div>
+    </section>
+  </div>
+</Layout>
+
+<style>
+  .not-found-page {
+    padding-block: clamp(2rem, 6vw, 5rem);
+    display: grid;
+    place-items: center;
+  }
+
+  .not-found-panel {
+    inline-size: min(680px, 100%);
+    padding: clamp(1.5rem, 4vw, 3rem);
+    border-block-start: 8px solid var(--color-accent);
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+  }
+
+  .nf-meta {
+    display: flex;
+    justify-content: space-between;
+    padding-block-end: 0.75rem;
+    border-block-end: 1px solid var(--color-rule);
+  }
+
+  .nf-code {
+    font-size: clamp(3.5rem, 2.5rem + 5vw, 6.5rem);
+    line-height: 0.95;
+    color: var(--color-accent);
+    margin: 0;
+  }
+
+  .nf-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.35rem, 1.1rem + 1vw, 1.9rem);
+    font-weight: 700;
+  }
+
+  .nf-desc {
+    color: var(--color-text-muted);
+    max-inline-size: 52ch;
+  }
+
+  .nf-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-block-start: 0.5rem;
+  }
+
+  .nf-btn {
+    min-block-size: 40px;
+    padding: 0 0.95rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-surface-elevated);
+    color: var(--color-text);
+    border: 1px solid var(--color-rule-strong);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .nf-btn-primary {
+    background: var(--color-rule-strong);
+    color: var(--color-bg);
+  }
+
+  .nf-btn:hover {
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+    border-color: var(--color-accent);
+  }
+</style>

@@ -5,20 +5,21 @@ The blog name and target domain are currently provisional and centralized in `sr
 
 ## Key Features
 
-- **Neo-Swiss Functional Grid**: Modular masthead, category composition spectrum bar, Grid / Dense Index view switcher, and sticky category directory on desktop landscape, adapting cleanly to mobile portrait.
-- **Adaptive Light & Dark Themes**: Powered by native CSS `color-scheme: light dark` and `light-dark()`, with FOUC prevention, system-preference tracking, and a persistent header toggle that also synchronizes Mermaid diagrams and Giscus comments.
-- **Full-Text Client Search**: Native `<dialog>` command palette (`/` or `Ctrl/Cmd + K`) powered by a prerendered `/search-index.json` endpoint.
-- **Rich Technical Markdown**: Supports LaTeX math (`remark-math` + `rehype-katex`), dynamic Mermaid diagrams, responsive tables, copy-to-clipboard code blocks, and `/Public/` media path mapping.
-- **Mobile-First Article Reader**: Desktop sticky TOC + directory rail paired with a swipeable native modal `<dialog>` navigation drawer on mobile portrait.
+- **Neo-Swiss Functional Grid**: Modular masthead, category composition spectrum bar, URL-synced category filters (`?cat=`), `GRID` / `INDEX` view switcher, and sticky category directory across desktop landscape and mobile portrait.
+- **Adaptive Light & Dark Themes**: Powered by native CSS `color-scheme: light dark` and `light-dark()`, with FOUC prevention, system-preference tracking, and a masthead toggle synchronized with Mermaid diagrams and Giscus comments.
+- **Inline Dropdown Search**: Masthead inline combobox on desktop and expandable search bar on mobile (`/` or `Ctrl/Cmd + K`), displaying a Top-Layer dropdown with category filters, heading matches, and recent quick-picks (`/search-index.json`).
+- **Enhanced Article Reader**: Scroll-driven reading progress bar, sticky TOC with active section tracking, heading `#` anchor copy buttons, native `<dialog>` image lightbox, same-category prev/next navigation, Back-to-Top control, and a swipeable mobile `<dialog>` drawer.
+- **Single-Source Dossier & Error Page**: `src/pages/about.astro` renders `content/about.md` directly, alongside a custom `404.astro` page and OpenGraph metadata.
 
-## Quick Configuration (Renaming Site & Domain)
+## Quick Configuration (Renaming Site, Domain & Categories)
 
-1. Edit `src/site.config.ts` to update `title`, `brandPrimary`, `brandSecondary`, `brandStatus`, `domainNote`, author dossier, category accent themes, and Giscus settings.
-2. Update `site` in `astro.config.mjs` when switching to the final production domain.
+1. Edit `src/site.config.ts` to update `title`, `brandPrimary`, `brandSecondary`, `brandStatus`, `domainNote`, author dossier, category codes/colors (`SITE_CONFIG.categories`), and Giscus settings.
+2. Edit `content/category_order.json` to pin category display ordering (any unlisted categories receive automatic fallback codes/colors and sort alphabetically).
+3. Update `site` in `astro.config.mjs` and `name` in `wrangler.jsonc` when switching to the final production domain.
 
 ## Architecture Documentation
 
-For full technical architecture, directory structure, content frontmatter conventions, and maintenance instructions, see **[Webmaster's Manual](content/posts/Odds_and_ends/Webmaster's_Manual.md)**.
+For full technical architecture, directory structure, configuration playbook, and maintenance instructions, see **[Webmaster's Manual](content/posts/Odds_and_ends/Webmaster's_Manual.md)**.
 
 ## Local Development
 

@@ -1,7 +1,14 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import HoloCard from '../components/HoloCard.astro';
+import { getEntry, render } from 'astro:content';
 import { SITE_CONFIG } from '../site.config';
+import { formatTabularDate } from '../utils/posts';
+
+const aboutEntry = await getEntry('pages', 'about');
+const rendered = aboutEntry ? await render(aboutEntry) : null;
+const AboutContent = rendered?.Content;
+const updatedAt = formatTabularDate(aboutEntry?.data.date);
 ---
 
 <Layout title={`About — ${SITE_CONFIG.brandPrimary} ${SITE_CONFIG.brandSecondary}`}>
@@ -55,45 +62,28 @@ import { SITE_CONFIG } from '../site.config';
         </HoloCard>
       </div>
 
-      <!-- Right Editorial Q&A & System Colophon -->
+      <!-- Right Single-Source Markdown Dossier (content/about.md) -->
       <section class="about-qa swiss-panel">
         <div class="qa-head">
-          <span class="eyebrow tnum">DOSSIER // FAQ & COLOPHON</span>
-          <h2>About This Log</h2>
+          <div class="qa-head-meta tnum">
+            <span class="eyebrow">DOSSIER // CONTENT/ABOUT.MD</span>
+            <span class="eyebrow">UPDATED {updatedAt}</span>
+          </div>
+          <h2>{aboutEntry?.data.title ?? 'About Me'}</h2>
         </div>
 
-        <dl class="qa-list">
-          <div class="qa-item">
-            <dt>01 // 这个网站是干什么的？</dt>
-            <dd>
-              因为我喜欢任何好玩的东西，所以计划不定期在此分享折腾过程中的所见所思、硬件/软件实验、生物学笔记以及一些奇怪的东西。
-            </dd>
-          </div>
+        <div class="prose about-prose">
+          {AboutContent ? (
+            <AboutContent />
+          ) : (
+            <p>Author dossier unavailable. Create <code>content/about.md</code> to populate this page.</p>
+          )}
+        </div>
 
-          <div class="qa-item">
-            <dt>02 // 你是谁？</dt>
-            <dd>一个热爱技术、喜欢折腾各种奇怪东西的玩家。</dd>
-          </div>
-
-          <div class="qa-item">
-            <dt>03 // 为什么建立这个博客？</dt>
-            <dd>主要是为了记录自己的折腾过程，并将一些有价值的经验整理成清晰可检索的档案。</dd>
-          </div>
-
-          <div class="qa-item">
-            <dt>04 // 如何联系你？</dt>
-            <dd>
-              你可以通过 <a href={SITE_CONFIG.author.githubUrl} target="_blank" rel="noopener noreferrer">GitHub</a> 或在仓库提交 Issue 与我联系。
-            </dd>
-          </div>
-
-          <div class="qa-item">
-            <dt>05 // 关于版权与站点命名</dt>
-            <dd>
-              网站源码基于 <strong>AGPL-3.0</strong> 开源；个人文章与图片归作者所有。当前站点名称与域名处于暂定状态，未来将在 <code>src/site.config.ts</code> 中统一更新。
-            </dd>
-          </div>
-        </dl>
+        <aside class="about-colophon tnum">
+          <span>CONFIG SOURCE: <code>src/site.config.ts</code></span>
+          <span>LICENSE: AGPL-3.0 (CODE) · AUTHOR COPYRIGHT (CONTENT)</span>
+        </aside>
       </section>
     </div>
   </div>
@@ -197,10 +187,13 @@ import { SITE_CONFIG } from '../site.config';
     border-color: var(--color-accent);
   }
 
-  /* Q&A Section */
+  /* Markdown Dossier Section */
   .about-qa {
     padding: clamp(1.25rem, 3vw, 2.25rem);
     border-block-start: 6px solid var(--color-emerald);
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
   }
 
   .qa-head {
@@ -208,58 +201,48 @@ import { SITE_CONFIG } from '../site.config';
     border-block-end: 2px solid var(--color-rule-strong);
   }
 
+  .qa-head-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
   .qa-head h2 {
-    margin-block-start: 0.25rem;
+    margin-block-start: 0.3rem;
     font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.2rem);
   }
 
-  .qa-list {
-    margin: 0;
-    padding: 0;
+  .about-prose > :global(div:first-child) {
+    /* Hide duplicate cover image inside content/about.md when specimen card renders it */
+    display: none;
+  }
+
+  .about-colophon {
     display: flex;
-    flex-direction: column;
-  }
-
-  .qa-item {
-    padding-block: 1.2rem;
-    border-block-end: 1px solid var(--color-rule);
-  }
-
-  .qa-item:last-child {
-    border-block-end: 0;
-    padding-block-end: 0;
-  }
-
-  .qa-item dt {
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 1.08rem;
-    margin-block-end: 0.45rem;
-  }
-
-  .qa-item dd {
-    margin: 0;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.65rem 1.25rem;
+    padding-block-start: 1rem;
+    border-block-start: 1px solid var(--color-rule);
+    font-size: 0.74rem;
     color: var(--color-text-muted);
-    line-height: 1.7;
-    font-size: 0.95rem;
   }
 
-  .qa-item a {
-    color: var(--color-accent);
-    text-decoration: underline;
-  }
-
-  .qa-item code {
+  .about-colophon code {
     font-family: var(--font-mono);
-    font-size: 0.85em;
-    padding: 0.1em 0.35em;
     background: var(--color-code-bg);
+    padding: 0.1em 0.35em;
     border: 1px solid var(--color-rule);
   }
 
   @media (max-width: 900px) {
     .about-grid {
       grid-template-columns: 1fr;
+    }
+
+    .about-prose > :global(div:first-child) {
+      display: none;
     }
   }
 </style>

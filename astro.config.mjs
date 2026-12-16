@@ -1,11 +1,15 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import { unified } from '@astrojs/markdown-remark';
 import sitemap from '@astrojs/sitemap';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
-
 import cloudflare from '@astrojs/cloudflare';
 
+/**
+ * Normalize local `/Public/...` asset references in Markdown/HTML
+ * so local editor previews and production static paths both resolve cleanly.
+ */
 function rehypePublicPath() {
   return (tree) => {
     function visitNode(node) {
@@ -32,9 +36,11 @@ export default defineConfig({
   integrations: [sitemap()],
 
   markdown: {
-    remarkPlugins: [remarkMath],
-    rehypePlugins: [rehypeKatex, rehypePublicPath],
+    processor: unified({
+      remarkPlugins: [remarkMath],
+      rehypePlugins: [rehypeKatex, rehypePublicPath],
+    }),
   },
 
-  adapter: cloudflare()
+  adapter: cloudflare(),
 });
