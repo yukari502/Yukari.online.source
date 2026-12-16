@@ -1,540 +1,967 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { getCollection } from 'astro:content';
-import categoryOrder from '../../content/category_order.json';
+import { SITE_CONFIG } from '../site.config';
+import {
+  buildCategoryTree,
+  computeReadingStats,
+  formatTabularDate,
+  getCategoryMeta,
+  getPostSummary,
+  getPublishedPosts,
+} from '../utils/posts';
 
-const allPosts = await getCollection('posts');
-const sortedPosts = allPosts
-  .filter(post => !post.data.draft)
-  .sort((a, b) => new Date(b.data.date || new Date()).getTime() - new Date(a.data.date || new Date()).getTime());
+const sortedPosts = await getPublishedPosts();
+const categoryTree = buildCategoryTree(sortedPosts);
+const totalPosts = sortedPosts.length;
 
-// Category Tree for Right Sidebar (Accordion)
-const categoryTree = {};
-sortedPosts.forEach(post => {
-  if (post.data.categories) {
-    post.data.categories.forEach(cat => {
-      if (!categoryTree[cat]) {
-        categoryTree[cat] = [];
-      }
-      categoryTree[cat].push({
-        id: post.id,
-        title: post.data.title || post.id
-      });
-    });
-  }
+const categoryDistribution = categoryTree.map(([cat, catPosts], idx) => {
+  const meta = getCategoryMeta(cat, idx);
+  const ratio = totalPosts > 0 ? (catPosts.length / totalPosts) * 100 : 0;
+  return {
+    name: cat,
+    count: catPosts.length,
+    ratio: Number(ratio.toFixed(2)),
+    ...meta,
+  };
 });
 
-const categoriesList = Object.entries(categoryTree).sort((a, b) => {
-  const indexA = categoryOrder.indexOf(a[0]);
-  const indexB = categoryOrder.indexOf(b[0]);
-  
-  if (indexA !== -1 && indexB !== -1) return indexA - indexB;
-  if (indexA !== -1) return -1;
-  if (indexB !== -1) return 1;
-  
-  return a[0].localeCompare(b[0], 'zh-CN');
+const enrichedPosts = sortedPosts.map((post, index) => {
+  const primaryCat = post.data.categories?.[0] ?? 'Uncategorized';
+  const catMeta = getCategoryMeta(primaryCat, index);
+  const rawBody = 'body' in post && typeof post.body === 'string' ? post.body : '';
+  const stats = computeReadingStats(rawBody);
+
+  return {
+    id: post.id,
+    issueNo: String(totalPosts - index).padStart(2, '0'),
+    title: post.data.title || post.id,
+    summary: getPostSummary(post),
+    date: formatTabularDate(post.data.date),
+    categories: post.data.categories ?? [],
+    primaryCat,
+    catMeta,
+    words: stats.words,
+    minutes: stats.minutes,
+  };
 });
 
-// Pass initial posts and the rest to client script
-const INITIAL_LOAD = 5;
-const initialPosts = sortedPosts.slice(0, INITIAL_LOAD);
-
-// Serialize necessary data for client-side infinite scroll
-const serializedPosts = sortedPosts.map(post => ({
-  id: post.id,
-  title: post.data.title || post.id,
-  summary: post.data.summary || post.data.description || 'No summary provided.',
-  date: post.data.date ? new Date(post.data.date).toLocaleDateString('zh-CN', { year: 'numeric', month: 'short', day: 'numeric' }) : '',
-  categories: post.data.categories || []
-}));
+const latestDate = enrichedPosts[0]?.date ?? '----.--.--';
 ---
 
-<Layout title="Yukari's LEAF - Personal Blog" hideNavOnLoad={true}>
-  <!-- Dynamic Hero Banner -->
-  <section class="hero-section" id="hero">
-    <div class="hero-bg"></div>
-    <div class="hero-content animate-in">
-      <h1 class="hero-title">Yukari's <span style="color: var(--color-primary);">LEAF</span></h1>
-      <p class="hero-subtitle">A leaf from the internet</p>
-    </div>
-
-    <a href="#latest" class="hero-scroll-cue" aria-label="Browse latest articles">
-      <span>Scroll to explore</span>
-      <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="m6 9 6 6 6-6"></path>
-      </svg>
-    </a>
-  </section>
-
-  <!-- Three Column Layout Area -->
-  <div class="container main-layout" id="latest">
-    
-    <!-- Left Column: Personal Info (Sticky) -->
-    <aside class="sidebar-left reveal-on-scroll">
-      <div class="glass-panel profile-card sticky-sidebar">
-        <div class="avatar-container">
-          <img src="/Pic/avatar.png" alt="Yukari" class="avatar" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><rect width=\'100\' height=\'100\' fill=\'%2310b981\'/><text x=\'50\' y=\'50\' dominant-baseline=\'middle\' text-anchor=\'middle\' font-size=\'40\' fill=\'white\' font-family=\'sans-serif\'>Y</text></svg>'" />
+<Layout title={SITE_CONFIG.title} description={SITE_CONFIG.description}>
+  <div class="swiss-shell home-page">
+    <!-- Bold Neo-Swiss Masthead Grid -->
+    <section class="masthead-grid" aria-label="Blog overview">
+      <div class="masthead-primary swiss-panel">
+        <div class="masthead-meta-row">
+          <span class="eyebrow tnum">
+            {SITE_CONFIG.brandStatus} · {SITE_CONFIG.domainNote}
+          </span>
+          <span class="eyebrow tnum">
+            ENTRIES: {String(totalPosts).padStart(2, '0')} · UPDATED {latestDate}
+          </span>
         </div>
-        <h2 class="profile-name">Yukari</h2>
-        <p class="profile-bio">一个爱玩、爱技术、爱二次元、喜欢折腾的玩家。</p>
-        <div class="profile-socials">
-          <a href="https://github.com/yukari502" target="_blank" class="social-link">GitHub</a>
-          <a href="/about" class="social-link">About Me</a>
+
+        <div class="masthead-title-block">
+          <h1 class="masthead-title">
+            <span>{SITE_CONFIG.brandPrimary}</span>
+            <span class="masthead-slash">{SITE_CONFIG.brandSeparator}</span>
+            <span>{SITE_CONFIG.brandSecondary}</span>
+          </h1>
+          <p class="masthead-subtitle">{SITE_CONFIG.tagline}</p>
+        </div>
+
+        <!-- Proportional Swiss Color Spectrum Bar across Categories -->
+        <div class="spectrum-section">
+          <div class="spectrum-header">
+            <span class="eyebrow">ARCHIVE COMPOSITION BY DISCIPLINE</span>
+            <span class="eyebrow tnum">100% INDEXED</span>
+          </div>
+          <div class="spectrum-bar" role="img" aria-label="Category proportion breakdown">
+            {categoryDistribution.map((cat) => (
+              <span
+                class="spectrum-segment"
+                style={`flex-grow: ${cat.count}; background: ${cat.accentVar};`}
+                title={`${cat.name}: ${cat.count} (${cat.ratio}%)`}
+              ></span>
+            ))}
+          </div>
+          <div class="spectrum-legend">
+            {categoryDistribution.map((cat) => (
+              <span class="legend-item tnum" style={`--chip-accent: ${cat.accentVar};`}>
+                <span class="legend-swatch" aria-hidden="true"></span>
+                <span>{cat.shortLabel}</span>
+                <span class="legend-count">{cat.count}</span>
+              </span>
+            ))}
+          </div>
         </div>
       </div>
-    </aside>
 
-    <!-- Center Column: Infinite Scroll Posts -->
-    <main class="feed-center">
-      <div class="feed-heading reveal-on-scroll">
-        <h2>Recent Thoughts</h2>
-        <button type="button" class="feed-search-button" data-search-open aria-label="Search all articles">
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <circle cx="11" cy="11" r="7"></circle>
-            <path d="m20 20-3.5-3.5"></path>
-          </svg>
-          <span>Search articles</span>
-        </button>
-      </div>
-      
-      <div id="posts-container" style="display: flex; flex-direction: column; gap: 2rem;">
-        {/* Initial Rendered Posts for SEO and fast loading */}
-        {initialPosts.map(post => (
-          <a href={`/posts/${post.id}`} class="glass-panel post-card reveal-on-scroll" style="display: block; text-decoration: none;">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
-              <div style="flex: 1; min-width: 250px;">
-                <h3 style="font-size: 1.5rem; margin-bottom: 0.8rem; color: var(--color-text); line-height: 1.3;">{post.data.title || post.id}</h3>
-                <p style="color: var(--color-text-muted); font-size: 1rem; line-height: 1.6;">
-                  {post.data.summary || post.data.description || 'No summary provided.'}
-                </p>
-              </div>
-              {post.data.date && (
-                <div style="background: var(--color-surface-hover); color: var(--color-primary); padding: 0.4rem 0.8rem; border-radius: 8px; font-size: 0.85rem; font-weight: 600; white-space: nowrap; border: 1px solid var(--color-border);">
-                  {new Date(post.data.date).toLocaleDateString('zh-CN', { year: 'numeric', month: 'short', day: 'numeric' })}
-                </div>
-              )}
+      <!-- Author Specimen & Visual Plate -->
+      <aside class="masthead-dossier swiss-panel">
+        <div class="plate-frame">
+          <img
+            src={SITE_CONFIG.author.coverPlate}
+            alt="Cover plate"
+            class="plate-image"
+            loading="eager"
+          />
+          <span class="plate-stamp tnum">PLATE // 00</span>
+        </div>
+
+        <div class="dossier-body">
+          <div class="dossier-identity">
+            <img
+              src={SITE_CONFIG.author.avatar}
+              alt={SITE_CONFIG.author.name}
+              class="dossier-avatar"
+              onerror="this.style.display='none'"
+            />
+            <div>
+              <h2 class="dossier-name">{SITE_CONFIG.author.name}</h2>
+              <p class="dossier-role tnum">{SITE_CONFIG.author.handle}</p>
             </div>
-            {post.data.categories && post.data.categories.length > 0 && (
-              <div style="display: flex; gap: 0.5rem; margin-top: 1.5rem; flex-wrap: wrap;">
-                {post.data.categories.map(cat => (
-                  <span style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-text); background: var(--color-surface-hover); font-weight: 600; padding: 0.2rem 0.6rem; border-radius: 6px; border: 1px solid var(--color-border); letter-spacing: 0.05em;">
-                    {cat}
+          </div>
+
+          <p class="dossier-bio">{SITE_CONFIG.author.bio}</p>
+
+          <div class="dossier-actions">
+            <a href="/about" class="dossier-btn dossier-btn-primary">
+              <span>Dossier / About</span>
+              <span aria-hidden="true">→</span>
+            </a>
+            <a
+              href={SITE_CONFIG.author.githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="dossier-btn"
+            >
+              <span>GitHub</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Main Asymmetric Workspace: Filterable Feed + Sticky Category Tree -->
+    <div class="workspace-grid">
+      <section class="feed-column" aria-label="Published articles">
+        <!-- Functional Filter & View Controls -->
+        <div class="controls-bar swiss-panel">
+          <div class="filter-scroll" role="group" aria-label="Filter articles by category">
+            <button
+              type="button"
+              class="filter-pill is-active"
+              data-filter="ALL"
+              aria-pressed="true"
+            >
+              <span class="tnum">00</span>
+              <span>ALL ({totalPosts})</span>
+            </button>
+            {categoryDistribution.map((cat) => (
+              <button
+                type="button"
+                class="filter-pill"
+                data-filter={cat.name}
+                aria-pressed="false"
+                style={`--chip-accent: ${cat.accentVar};`}
+              >
+                <span class="filter-dot" aria-hidden="true"></span>
+                <span class="tnum">{cat.code}</span>
+                <span>{cat.name}</span>
+                <span class="filter-count tnum">{cat.count}</span>
+              </button>
+            ))}
+          </div>
+
+          <div class="view-controls">
+            <div class="view-switcher" role="group" aria-label="Layout mode">
+              <button
+                type="button"
+                class="view-btn is-active"
+                data-view-mode="grid"
+                aria-pressed="true"
+                title="Editorial card grid"
+              >
+                GRID
+              </button>
+              <button
+                type="button"
+                class="view-btn"
+                data-view-mode="list"
+                aria-pressed="false"
+                title="Dense typographic index"
+              >
+                INDEX
+              </button>
+            </div>
+            <button type="button" class="inline-search-btn" data-search-open aria-label="Open full-text search">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
+                <circle cx="11" cy="11" r="7"></circle>
+                <path d="m20 20-3.5-3.5"></path>
+              </svg>
+              <span>QUERY</span>
+            </button>
+          </div>
+        </div>
+
+        <p id="feed-status" class="feed-status eyebrow tnum" aria-live="polite">
+          SHOWING {totalPosts} OF {totalPosts} ENTRIES
+        </p>
+
+        <!-- Articles Feed (Supports Grid & Dense Index List) -->
+        <div id="home-feed" class="articles-grid" data-mode="grid">
+          {enrichedPosts.map((post, idx) => (
+            <article
+              class={`entry-card swiss-panel ${idx === 0 ? 'entry-lead' : ''}`}
+              data-categories={post.categories.join('|')}
+              style={`--entry-accent: ${post.catMeta.accentVar};`}
+            >
+              <a href={`/posts/${post.id}`} class="entry-link">
+                <div class="entry-topline">
+                  <span class="entry-no tnum">#{post.issueNo}</span>
+                  <span class="cat-chip" style={`--chip-accent: ${post.catMeta.accentVar};`}>
+                    <span class="cat-chip-code">{post.catMeta.code}</span>
+                    <span>{post.primaryCat}</span>
                   </span>
-                ))}
-              </div>
-            )}
-          </a>
-        ))}
-      </div>
-      
-      <!-- Infinite Scroll Trigger/Loader -->
-      <div id="load-more-trigger" style="text-align: center; padding: 3rem 0; color: var(--color-text-muted);">
-        <div class="loader" id="loader-spinner">Loading...</div>
-        <div id="no-more-text" style="display: none; font-size: 0.9rem;">No more articles</div>
-      </div>
-    </main>
+                  <time class="entry-date tnum">{post.date}</time>
+                </div>
 
-    <!-- Right Column: Categories (Sticky) -->
-    <aside class="sidebar-right reveal-on-scroll">
-      <div class="glass-panel sticky-sidebar" style="padding: 1.5rem;">
-        <h3 style="font-size: 1.2rem; margin-bottom: 1.5rem; color: var(--color-text); border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700;">Index</h3>
-        <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.8rem;">
-          {categoriesList.map(([cat, catPosts]) => (
-            <li>
-              <details class="category-details">
-                <summary class="category-summary">
-                  <span class="cat-name">{cat}</span>
-                  <span class="cat-count">{catPosts.length}</span>
-                </summary>
-                <ul class="category-posts">
-                  {catPosts.map(p => (
-                    <li>
-                      <a href={`/posts/${p.id}`}>{p.title}</a>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            </li>
+                <h2 class="entry-title">{post.title}</h2>
+                <p class="entry-summary">{post.summary}</p>
+
+                <div class="entry-footer tnum">
+                  <span>{post.minutes} MIN READ · {post.words} UNITS</span>
+                  <span class="entry-cta">READ →</span>
+                </div>
+              </a>
+            </article>
           ))}
-        </ul>
-      </div>
-    </aside>
+        </div>
+      </section>
 
+      <!-- Sticky Directory Sidebar -->
+      <aside class="directory-rail" aria-label="Category index">
+        <div class="directory-card swiss-panel sticky-rail">
+          <div class="rail-header">
+            <span class="eyebrow">STRUCTURED TREE</span>
+            <h2 class="rail-title">INDEX</h2>
+          </div>
+
+          <ul class="directory-list">
+            {categoryTree.map(([cat, catPosts], idx) => {
+              const meta = getCategoryMeta(cat, idx);
+              return (
+                <li>
+                  <details class="category-details" open={idx === 0 ? true : undefined}>
+                    <summary class="category-summary">
+                      <span class="cat-title-group">
+                        <span class="cat-swatch" style={`--chip-accent: ${meta.accentVar};`} aria-hidden="true"></span>
+                        <span class="cat-name">{cat}</span>
+                      </span>
+                      <span class="cat-count">{catPosts.length}</span>
+                    </summary>
+                    <ul class="category-posts" style={`--chip-accent: ${meta.accentVar};`}>
+                      {catPosts.map((p) => (
+                        <li>
+                          <a href={`/posts/${p.id}`}>{p.data.title || p.id}</a>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div class="rail-footer">
+            <a href="/posts" class="rail-archive-link tnum">
+              <span>FULL CHRONOLOGICAL LEDGER</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </div>
+      </aside>
+    </div>
   </div>
-
 </Layout>
 
 <style>
-  /* Hero Section Styles */
-  .hero-section {
-    position: relative;
-    height: 100vh;
-    min-height: 600px;
+  .home-page {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    margin-top: -6rem; /* Offset for nav */
-    margin-bottom: 6rem;
-  }
-  
-  /* Fallback or actual background image for hero */
-  .hero-bg {
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    /* User's hero image with a fallback gradient */
-    background-color: #1e293b;
-    background-image: url('/Pic/hero.jpg');
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-    z-index: -2;
-    transition: transform 0.1s ease-out;
-  }
-  
-  /* Overlay to ensure text readability */
-  .hero-section::after {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: linear-gradient(to bottom, rgba(15,17,21,0.4) 0%, var(--color-bg) 100%);
-    z-index: -1;
-  }
-
-  .hero-content {
-    text-align: center;
-    z-index: 1;
-  }
-
-  .hero-title {
-    font-size: clamp(3rem, 8vw, 5rem);
-    font-weight: 800;
-    letter-spacing: -0.04em;
-    margin-bottom: 1rem;
-    color: #ffffff;
-    text-shadow: 0 4px 20px rgba(0,0,0,0.5);
-  }
-
-  .hero-subtitle {
-    font-size: clamp(1rem, 3vw, 1.5rem);
-    color: rgba(255,255,255,0.8);
-    font-weight: 500;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-  }
-
-  .hero-scroll-cue {
-    position: absolute;
-    bottom: 2.5rem;
-    left: 50%;
-    z-index: 2;
-    display: inline-flex;
     flex-direction: column;
-    align-items: center;
-    gap: 0.35rem;
-    color: rgba(255, 255, 255, 0.72);
-    font: 600 0.72rem/1.2 var(--font-mono);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    text-decoration: none;
-    transform: translateX(-50%);
-    transition: color 0.2s ease;
+    gap: clamp(1.5rem, 3vw, 2.5rem);
   }
 
-  .hero-scroll-cue svg {
-    animation: scroll-cue-float 1.8s ease-in-out infinite;
-  }
-
-  .hero-scroll-cue:hover,
-  .hero-scroll-cue:focus-visible {
-    color: #fff;
-    outline: none;
-  }
-
-  @keyframes scroll-cue-float {
-    0%, 100% { transform: translateY(0); opacity: 0.65; }
-    50% { transform: translateY(6px); opacity: 1; }
-  }
-
-  /* 3-Column Layout */
-  .main-layout {
+  /* Masthead Grid */
+  .masthead-grid {
     display: grid;
-    grid-template-columns: 280px minmax(0, 1fr) 280px;
-    gap: 3rem;
-    width: 100%;
-    max-width: 1600px;
+    grid-template-columns: minmax(0, 1.55fr) minmax(290px, 0.85fr);
+    gap: 1.25rem;
+    align-items: stretch;
   }
 
-  .feed-center {
-    width: 100%;
-    min-width: 0;
-    justify-self: center;
+  .masthead-primary {
+    padding: clamp(1.25rem, 2.8vw, 2.25rem);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1.75rem;
+    border-block-start: 6px solid var(--color-accent);
   }
 
-  .sticky-sidebar {
-    position: sticky;
-    top: 6rem;
-    max-height: calc(100vh - 8rem);
-    overflow-y: auto;
-  }
-  
-  .sticky-sidebar::-webkit-scrollbar {
-    width: 4px;
-  }
-  .sticky-sidebar::-webkit-scrollbar-thumb {
-    background: var(--color-surface-hover);
-    border-radius: 4px;
+  .masthead-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding-block-end: 0.85rem;
+    border-block-end: 1px solid var(--color-rule);
   }
 
-  /* Profile Card */
-  .profile-card {
-    text-align: center;
-    padding: 2rem 1.5rem;
+  .masthead-title {
+    font-size: clamp(2.15rem, 1.4rem + 3vw, 4.2rem);
+    font-weight: 700;
+    line-height: 0.98;
+    letter-spacing: -0.04em;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.2em;
   }
-  .avatar-container {
-    width: 100px;
-    height: 100px;
-    margin: 0 auto 1.5rem auto;
-    border-radius: 50%;
+
+  .masthead-slash {
+    color: var(--color-accent);
+  }
+
+  .masthead-subtitle {
+    margin-block-start: 0.9rem;
+    font-family: var(--font-mono);
+    font-size: clamp(0.76rem, 0.72rem + 0.25vw, 0.88rem);
+    color: var(--color-text-muted);
+    letter-spacing: 0.04em;
+  }
+
+  /* Spectrum Bar */
+  .spectrum-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding-block-start: 1rem;
+    border-block-start: 1px solid var(--color-rule);
+  }
+
+  .spectrum-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .spectrum-bar {
+    display: flex;
+    block-size: 14px;
+    gap: 3px;
+    background: var(--color-surface-muted);
+    padding: 2px;
+    border: 1px solid var(--color-rule-strong);
+  }
+
+  .spectrum-segment {
+    display: block;
+    min-inline-size: 6px;
+    transition: opacity 0.15s ease;
+  }
+
+  .spectrum-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem 1.15rem;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+  }
+
+  .legend-swatch {
+    inline-size: 9px;
+    block-size: 9px;
+    background: var(--chip-accent);
+  }
+
+  .legend-count {
+    color: var(--color-text-muted);
+  }
+
+  /* Author Specimen Dossier */
+  .masthead-dossier {
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: inset 0 2px 10px rgba(0,0,0,0.2);
   }
-  .avatar {
-    width: 100%;
-    height: 100%;
+
+  .plate-frame {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: var(--color-surface-muted);
+    border-block-end: 1px solid var(--color-rule-strong);
+    overflow: hidden;
+  }
+
+  .plate-image {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
     object-fit: cover;
   }
-  .profile-name {
-    font-size: 1.4rem;
-    margin-bottom: 0.5rem;
+
+  .plate-stamp {
+    position: absolute;
+    inset-block-end: 0.6rem;
+    inset-inline-start: 0.6rem;
+    padding: 0.2rem 0.5rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+    background: var(--color-bg);
+    color: var(--color-text);
+    border: 1px solid var(--color-rule-strong);
   }
-  .profile-bio {
-    font-size: 0.9rem;
-    color: var(--color-text-muted);
-    margin-bottom: 1.5rem;
-    line-height: 1.5;
-  }
-  .profile-socials {
+
+  .dossier-body {
+    padding: 1.15rem 1.25rem;
     display: flex;
     flex-direction: column;
-    gap: 0.8rem;
-  }
-  .social-link {
-    display: block;
-    padding: 0.6rem;
-    background: var(--color-surface-hover);
-    border-radius: 8px;
-    font-size: 0.9rem;
-    font-weight: 600;
-    transition: background 0.2s, color 0.2s, transform var(--spring-duration) var(--spring-easing);
-  }
-  .social-link:hover {
-    background: var(--color-primary);
-    color: #fff;
-    transform: scale(1.05);
-  }
-  .social-link:active {
-    transform: scale(0.95);
-    transition: transform 0.1s;
+    gap: 0.9rem;
+    flex: 1;
   }
 
-  /* Post Card Specific */
-  .post-card {
-    padding: 2rem;
-  }
-
-  .feed-heading {
+  .dossier-identity {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 2rem;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid var(--color-border);
+    gap: 0.75rem;
   }
 
-  .feed-heading h2 {
-    margin: 0;
-    font-size: 2rem;
-    opacity: 0.8;
+  .dossier-avatar {
+    inline-size: 46px;
+    block-size: 46px;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border: 1px solid var(--color-rule-strong);
+    flex-shrink: 0;
   }
 
-  .feed-search-button {
+  .dossier-name {
+    font-size: 1.15rem;
+  }
+
+  .dossier-role {
+    font-size: 0.74rem;
+    color: var(--color-text-muted);
+  }
+
+  .dossier-bio {
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: var(--color-text-muted);
+  }
+
+  .dossier-actions {
+    margin-block-start: auto;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.5rem;
+  }
+
+  .dossier-btn {
     display: inline-flex;
     align-items: center;
-    gap: 0.55rem;
-    flex: 0 0 auto;
-    padding: 0.55rem 0.85rem;
-    color: var(--color-text-muted);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 999px;
-    font: 600 0.85rem/1 var(--font-sans);
-    cursor: pointer;
-    transition: color 0.2s, background 0.2s, border-color 0.2s, transform 0.2s;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.52rem 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid var(--color-rule-strong);
+    background: var(--color-surface-elevated);
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   }
 
-  .feed-search-button:hover,
-  .feed-search-button:focus-visible {
+  .dossier-btn-primary {
+    background: var(--color-rule-strong);
+    color: var(--color-bg);
+  }
+
+  .dossier-btn:hover {
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+    border-color: var(--color-accent);
+  }
+
+  /* Workspace Grid */
+  .workspace-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 290px;
+    gap: 1.5rem;
+    align-items: stretch;
+  }
+
+  .directory-rail {
+    align-self: stretch;
+  }
+
+  .feed-column {
+    min-inline-size: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  /* Controls Bar */
+  .controls-bar {
+    padding: 0.65rem 0.85rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .filter-scroll {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+    min-inline-size: 0;
+  }
+
+  .filter-pill {
+    min-block-size: 34px;
+    padding: 0.3rem 0.65rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    background: var(--color-surface-elevated);
     color: var(--color-text);
-    background: var(--color-surface-hover);
-    border-color: color-mix(in srgb, var(--color-primary) 35%, transparent);
-    outline: none;
+    border: 1px solid var(--color-rule);
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   }
 
-  .feed-search-button:active { transform: scale(0.97); }
+  .filter-dot {
+    inline-size: 8px;
+    block-size: 8px;
+    background: var(--chip-accent, var(--color-accent));
+  }
 
-  /* Mobile Responsive */
-  @media (max-width: 1024px) {
-    .main-layout {
+  .filter-count {
+    font-size: 0.7rem;
+    color: var(--color-text-muted);
+  }
+
+  .filter-pill:hover {
+    border-color: var(--color-rule-strong);
+  }
+
+  .filter-pill.is-active {
+    background: var(--color-rule-strong);
+    color: var(--color-bg);
+    border-color: var(--color-rule-strong);
+  }
+
+  .filter-pill.is-active .filter-count {
+    color: color-mix(in oklab, var(--color-bg) 75%, transparent);
+  }
+
+  .view-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-shrink: 0;
+  }
+
+  .view-switcher {
+    display: inline-flex;
+    border: 1px solid var(--color-rule-strong);
+  }
+
+  .view-btn,
+  .inline-search-btn {
+    min-block-size: 34px;
+    padding: 0 0.65rem;
+    background: var(--color-surface-elevated);
+    color: var(--color-text);
+    border: 0;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .view-btn + .view-btn {
+    border-inline-start: 1px solid var(--color-rule-strong);
+  }
+
+  .view-btn.is-active {
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+  }
+
+  .inline-search-btn {
+    border: 1px solid var(--color-rule-strong);
+  }
+
+  .inline-search-btn:hover {
+    background: var(--color-rule-strong);
+    color: var(--color-bg);
+  }
+
+  .feed-status {
+    margin: 0;
+  }
+
+  /* Articles Grid Mode */
+  .articles-grid[data-mode='grid'] {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+    gap: 1rem;
+  }
+
+  .articles-grid[data-mode='grid'] .entry-lead {
+    grid-column: 1 / -1;
+  }
+
+  /* Dense Index List Mode */
+  .articles-grid[data-mode='list'] {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    border-block-start: 2px solid var(--color-rule-strong);
+  }
+
+  .articles-grid[data-mode='list'] .entry-card {
+    border: 0;
+    border-block-end: 1px solid var(--color-rule);
+    border-inline-start: 4px solid var(--entry-accent);
+  }
+
+  .articles-grid[data-mode='list'] .entry-link {
+    padding: 0.95rem 1.1rem;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.45rem 1rem;
+  }
+
+  .articles-grid[data-mode='list'] .entry-topline {
+    display: contents;
+  }
+
+  .articles-grid[data-mode='list'] .entry-no {
+    grid-column: 1;
+  }
+
+  .articles-grid[data-mode='list'] .entry-title {
+    grid-column: 2;
+    font-size: 1.05rem;
+  }
+
+  .articles-grid[data-mode='list'] .entry-date {
+    grid-column: 3;
+    justify-self: end;
+  }
+
+  .articles-grid[data-mode='list'] .entry-summary {
+    grid-column: 2 / -1;
+    margin: 0;
+    font-size: 0.85rem;
+  }
+
+  .articles-grid[data-mode='list'] .entry-footer {
+    grid-column: 2 / -1;
+    padding-block-start: 0.25rem;
+    border-block-start: 0;
+  }
+
+  /* Card Base */
+  .entry-card {
+    position: relative;
+    border-inline-start: 4px solid var(--entry-accent);
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .entry-card[hidden] {
+    display: none;
+  }
+
+  .entry-card:hover {
+    border-color: var(--entry-accent);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .articles-grid[data-mode='grid'] .entry-card:hover {
+      transform: translateY(-2px);
+    }
+  }
+
+  .entry-link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    block-size: 100%;
+    padding: 1.25rem;
+  }
+
+  .entry-lead .entry-link {
+    padding: clamp(1.35rem, 2.5vw, 1.85rem);
+  }
+
+  .entry-topline {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+  }
+
+  .entry-no {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--color-text-muted);
+  }
+
+  .entry-date {
+    margin-inline-start: auto;
+    font-size: 0.78rem;
+    color: var(--color-text-muted);
+  }
+
+  .entry-title {
+    font-size: clamp(1.18rem, 1.05rem + 0.5vw, 1.42rem);
+    line-height: 1.25;
+  }
+
+  .entry-lead .entry-title {
+    font-size: clamp(1.45rem, 1.2rem + 1vw, 2rem);
+  }
+
+  .entry-summary {
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--color-text-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+
+  .entry-footer {
+    margin-block-start: auto;
+    padding-block-start: 0.75rem;
+    border-block-start: 1px solid var(--color-rule);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.74rem;
+    color: var(--color-text-muted);
+  }
+
+  .entry-cta {
+    font-weight: 700;
+    color: var(--entry-accent);
+  }
+
+  /* Directory Rail */
+  .directory-card {
+    padding: 1.15rem;
+  }
+
+  .sticky-rail {
+    position: sticky;
+    inset-block-start: calc(var(--header-height) + 1.25rem);
+    max-block-size: calc(100dvh - var(--header-height) - 2.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .rail-header {
+    padding-block-end: 0.75rem;
+    margin-block-end: 0.5rem;
+    border-block-end: 2px solid var(--color-rule-strong);
+  }
+
+  .rail-title {
+    font-size: 1.25rem;
+    margin-block-start: 0.15rem;
+  }
+
+  .directory-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .rail-footer {
+    margin-block-start: 1rem;
+    padding-block-start: 0.85rem;
+    border-block-start: 1px solid var(--color-rule);
+  }
+
+  .rail-archive-link {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--color-accent);
+  }
+
+  .rail-archive-link:hover {
+    text-decoration: underline;
+  }
+
+  /* Tablet & Landscape Narrow Desktop */
+  @media (max-width: 1060px) {
+    .masthead-grid {
       grid-template-columns: 1fr;
     }
-    .sidebar-left, .sidebar-right {
+
+    .workspace-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .sticky-rail {
       position: static;
-    }
-    .hero-section {
-      height: 50vh;
+      max-block-size: none;
     }
   }
 
-  @media (max-width: 520px) {
-    .feed-heading h2 { font-size: 1.6rem; }
-    .feed-search-button span { display: none; }
-    .feed-search-button { width: 38px; height: 38px; padding: 0; justify-content: center; }
-  }
+  /* Mobile Portrait Precision */
+  @media (max-width: 640px) {
+    .filter-scroll {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      inline-size: 100%;
+      padding-block-end: 0.25rem;
+    }
 
-  @media (prefers-reduced-motion: reduce) {
-    .hero-scroll-cue svg { animation: none; }
+    .filter-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .view-controls {
+      inline-size: 100%;
+      justify-content: space-between;
+    }
+
+    .articles-grid[data-mode='list'] .entry-link {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .articles-grid[data-mode='list'] .entry-date {
+      grid-column: 2;
+      justify-self: start;
+    }
   }
 </style>
 
-<script is:inline define:vars={{ serializedPosts, INITIAL_LOAD }}>
-  // Parallax Effect for Hero
-  const heroBg = document.querySelector('.hero-bg');
-  const heroContent = document.querySelector('.hero-content');
-  
-  window.addEventListener('scroll', () => {
-    const scrollY = window.scrollY;
-    if (scrollY < window.innerHeight && heroBg) {
-      heroBg.style.transform = `translateY(${scrollY * 0.4}px)`;
-      heroContent.style.transform = `translateY(${scrollY * 0.2}px)`;
-      heroContent.style.opacity = 1 - (scrollY / 400);
-    }
-  });
+<script>
+  const setupHomeFeed = () => {
+    const feed = document.getElementById('home-feed');
+    const status = document.getElementById('feed-status');
+    const filterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.filter-pill'));
+    const viewButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.view-btn'));
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('#home-feed .entry-card'));
 
-  // Infinite Scroll Logic
-  const container = document.getElementById('posts-container');
-  const trigger = document.getElementById('load-more-trigger');
-  const loader = document.getElementById('loader-spinner');
-  const noMoreText = document.getElementById('no-more-text');
-  
-  let currentIndex = INITIAL_LOAD;
-  const LOAD_AMOUNT = 5;
+    if (!feed || !status || cards.length === 0) return;
 
-  const renderPost = (post) => {
-    const a = document.createElement('a');
-    a.href = `/posts/${post.id}`;
-    a.className = 'glass-panel post-card reveal-on-scroll';
-    a.style.display = 'block';
-    a.style.textDecoration = 'none';
+    const total = cards.length;
+    let activeFilter = 'ALL';
 
-    let tagsHtml = '';
-    if (post.categories && post.categories.length > 0) {
-      tagsHtml = `
-        <div style="display: flex; gap: 0.5rem; margin-top: 1.5rem; flex-wrap: wrap;">
-          ${post.categories.map(cat => `
-            <span style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-text); background: var(--color-surface-hover); font-weight: 600; padding: 0.2rem 0.6rem; border-radius: 6px; border: 1px solid var(--color-border); letter-spacing: 0.05em;">
-              ${cat}
-            </span>
-          `).join('')}
-        </div>
-      `;
-    }
+    const applyFilter = (category: string) => {
+      activeFilter = category;
+      let visibleCount = 0;
+      let firstVisibleMarked = false;
 
-    let dateHtml = '';
-    if (post.date) {
-      dateHtml = `
-        <div style="background: var(--color-surface-hover); color: var(--color-primary); padding: 0.4rem 0.8rem; border-radius: 8px; font-size: 0.85rem; font-weight: 600; white-space: nowrap; border: 1px solid var(--color-border);">
-          ${post.date}
-        </div>
-      `;
-    }
+      cards.forEach((card) => {
+        const categories = (card.dataset.categories ?? '').split('|').filter(Boolean);
+        const matches = category === 'ALL' || categories.includes(category);
+        card.hidden = !matches;
+        card.classList.remove('entry-lead');
 
-    a.innerHTML = `
-      <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
-        <div style="flex: 1; min-width: 250px;">
-          <h3 style="font-size: 1.5rem; margin-bottom: 0.8rem; color: var(--color-text); line-height: 1.3;">${post.title}</h3>
-          <p style="color: var(--color-text-muted); font-size: 1rem; line-height: 1.6;">
-            ${post.summary}
-          </p>
-        </div>
-        ${dateHtml}
-      </div>
-      ${tagsHtml}
-    `;
-
-    container.appendChild(a);
-    
-    // Immediately observe the new item for smooth fluid reveal
-    if (window.scrollObserver) {
-      window.scrollObserver.observe(a);
-    }
-  };
-
-  const loadMorePosts = () => {
-    if (currentIndex >= serializedPosts.length) {
-      loader.style.display = 'none';
-      noMoreText.style.display = 'block';
-      return;
-    }
-    
-    loader.style.display = 'block';
-    
-    // Simulate slight network delay for better UX feel
-    setTimeout(() => {
-      const nextBatch = serializedPosts.slice(currentIndex, currentIndex + LOAD_AMOUNT);
-      nextBatch.forEach(renderPost);
-      currentIndex += LOAD_AMOUNT;
-      
-      if (currentIndex >= serializedPosts.length) {
-        loader.style.display = 'none';
-        noMoreText.style.display = 'block';
-      }
-    }, 400);
-  };
-
-  // Setup Global Reveal Observer for fluid scrolling
-  if ('IntersectionObserver' in window) {
-    window.scrollObserver = new IntersectionObserver((entries, observer) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          // Slight stagger effect if multiple elements appear at once
-          setTimeout(() => {
-            entry.target.classList.add('reveal-visible');
-          }, Math.random() * 150);
-          // Only reveal once
-          observer.unobserve(entry.target);
+        if (matches) {
+          visibleCount += 1;
+          if (!firstVisibleMarked) {
+            card.classList.add('entry-lead');
+            firstVisibleMarked = true;
+          }
         }
       });
-    }, {
-      rootMargin: '0px 0px -10% 0px', // Trigger slightly before it comes into view
-      threshold: 0.05
+
+      filterButtons.forEach((btn) => {
+        const isCurrent = btn.dataset.filter === category;
+        btn.classList.toggle('is-active', isCurrent);
+        btn.setAttribute('aria-pressed', isCurrent ? 'true' : 'false');
+      });
+
+      status.textContent =
+        category === 'ALL'
+          ? `SHOWING ${visibleCount} OF ${total} ENTRIES`
+          : `FILTERED: ${category} · ${visibleCount} ENTRIES`;
+    };
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        applyFilter(btn.dataset.filter ?? 'ALL');
+      });
     });
 
-    document.querySelectorAll('.reveal-on-scroll').forEach(el => {
-      window.scrollObserver.observe(el);
+    viewButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.viewMode === 'list' ? 'list' : 'grid';
+        feed.setAttribute('data-mode', mode);
+        viewButtons.forEach((b) => {
+          const isCurrent = b === btn;
+          b.classList.toggle('is-active', isCurrent);
+          b.setAttribute('aria-pressed', isCurrent ? 'true' : 'false');
+        });
+        try {
+          sessionStorage.setItem('home-view-mode', mode);
+        } catch {
+          // Ignore storage restrictions
+        }
+      });
     });
-  }
 
-  // Intersection Observer for infinite scroll load-more trigger
-  if (trigger && 'IntersectionObserver' in window) {
-    const loadObserver = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting) {
-        loadMorePosts();
+    // Restore session view mode preference cleanly
+    try {
+      const savedMode = sessionStorage.getItem('home-view-mode');
+      if (savedMode === 'list') {
+        const listBtn = viewButtons.find((b) => b.dataset.viewMode === 'list');
+        listBtn?.click();
       }
-    }, { rootMargin: '0px 0px 400px 0px' });
-    
-    loadObserver.observe(trigger);
-  }
+    } catch {
+      // Ignore storage restrictions
+    }
+
+    if (activeFilter !== 'ALL') {
+      applyFilter(activeFilter);
+    }
+  };
+
+  document.addEventListener('astro:page-load', setupHomeFeed);
 </script>

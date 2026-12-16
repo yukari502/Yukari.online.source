@@ -6,9 +6,11 @@ export const prerender = true;
 const cleanMarkdown = (value: string) => value
   .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
   .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+  .replace(/\$\$[\s\S]*?\$\$/g, ' ')
+  .replace(/\$([^$\n]+)\$/g, '$1')
   .replace(/<[^>]+>/g, ' ')
   .replace(/^[#>*+-]+\s*/gm, '')
-  .replace(/[`_*~|]+/g, ' ')
+  .replace(/[`_*~|\\]+/g, ' ')
   .replace(/\s+/g, ' ')
   .trim();
 

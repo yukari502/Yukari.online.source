@@ -1,97 +1,265 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import HoloCard from '../components/HoloCard.astro';
+import { SITE_CONFIG } from '../site.config';
 ---
 
-<Layout title="About Me - Yukari's LEAF">
-  <!-- Background Image -->
-  <div class="about-bg"></div>
+<Layout title={`About — ${SITE_CONFIG.brandPrimary} ${SITE_CONFIG.brandSecondary}`}>
+  <div class="swiss-shell about-page">
+    <div class="about-grid">
+      <!-- Left Specimen Card -->
+      <div class="about-specimen">
+        <HoloCard>
+          <div class="specimen-inner">
+            <div class="specimen-header tnum">
+              <span>SPECIMEN // 00</span>
+              <span>{SITE_CONFIG.brandStatus}</span>
+            </div>
 
-  <!-- Spacer to account for the fixed nav bar -->
-  <div style="height: 120px;"></div>
+            <div class="specimen-media">
+              <img
+                src="/Pic/Meta/About%20me/image.png"
+                alt="About banner"
+                class="specimen-cover"
+                onerror={`this.src='${SITE_CONFIG.author.coverPlate}'`}
+              />
+            </div>
 
-  <div class="container" style="max-width: 800px; margin: 0 auto; padding: 2rem;">
-    <HoloCard className="reveal-on-scroll" style="z-index: 10;">
-      <!-- Inner padding container -->
-      <div style="padding: 3rem; text-align: center; position: relative; z-index: 2;">
-        <!-- Profile Image -->
-      <img 
-        id="avatar-img"
-        src="/Pic/avatar.png"
-        alt="Avatar" 
-        style="width: 150px; height: 150px; border-radius: 50%; border: 4px solid var(--color-primary); margin-bottom: 1.5rem; object-fit: cover; cursor: pointer; transition: transform 0.3s;"
-        onmouseover="this.style.transform='scale(1.05)'"
-        onmouseout="this.style.transform='scale(1)'"
-        onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><circle cx=\'50\' cy=\'50\' r=\'50\' fill=\'%23555\'/></svg>'"
-      />
-      
-      <h1 style="font-size: 2.5rem; margin-bottom: 0.5rem; font-weight: 700;">Yukari</h1>
-      <p style="font-size: 1.2rem; color: var(--color-text-muted); margin-bottom: 2rem;">Tech Enthusiast | Developer | Explorer</p>
+            <div class="specimen-profile">
+              <img
+                src={SITE_CONFIG.author.avatar}
+                alt={SITE_CONFIG.author.name}
+                class="specimen-avatar"
+                onerror="this.style.display='none'"
+              />
+              <div>
+                <h1>{SITE_CONFIG.author.name}</h1>
+                <p class="tnum specimen-handle">{SITE_CONFIG.author.role}</p>
+              </div>
+            </div>
 
-      <div style="text-align: left; line-height: 1.8; color: var(--color-text); font-size: 1.05rem;">
-        <p style="margin-bottom: 1rem;">
-          Hello! Welcome to <strong>Yukari's LEAF</strong>. This is my personal corner of the internet where I document my tech journey, coding experiments, and bits of daily life.
-        </p>
-        <p style="margin-bottom: 1rem;">
-          I have a passion for creating beautiful, high-performance web experiences. This blog is built from the ground up using Astro, exploring the boundaries of CSS, native web APIs, and modern frontend architecture.
-        </p>
-        <p>
-          Feel free to explore the archives, read my latest posts, or get in touch!
-        </p>
+            <p class="specimen-bio">{SITE_CONFIG.author.bio}</p>
+
+            <div class="specimen-actions">
+              <a href="/" class="spec-btn spec-btn-solid tnum">← BACK TO INDEX</a>
+              <a
+                href={SITE_CONFIG.author.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="spec-btn tnum"
+              >
+                GITHUB ↗
+              </a>
+            </div>
+          </div>
+        </HoloCard>
       </div>
 
-      <div style="margin-top: 3rem; display: flex; justify-content: center; gap: 1rem;">
-        <a href="/" class="button">Back to Home</a>
-        <a href="https://github.com/yukari502" target="_blank" class="button button-outline">GitHub</a>
-      </div>
-      </div>
-    </HoloCard>
+      <!-- Right Editorial Q&A & System Colophon -->
+      <section class="about-qa swiss-panel">
+        <div class="qa-head">
+          <span class="eyebrow tnum">DOSSIER // FAQ & COLOPHON</span>
+          <h2>About This Log</h2>
+        </div>
+
+        <dl class="qa-list">
+          <div class="qa-item">
+            <dt>01 // 这个网站是干什么的？</dt>
+            <dd>
+              因为我喜欢任何好玩的东西，所以计划不定期在此分享折腾过程中的所见所思、硬件/软件实验、生物学笔记以及一些奇怪的东西。
+            </dd>
+          </div>
+
+          <div class="qa-item">
+            <dt>02 // 你是谁？</dt>
+            <dd>一个热爱技术、喜欢折腾各种奇怪东西的玩家。</dd>
+          </div>
+
+          <div class="qa-item">
+            <dt>03 // 为什么建立这个博客？</dt>
+            <dd>主要是为了记录自己的折腾过程，并将一些有价值的经验整理成清晰可检索的档案。</dd>
+          </div>
+
+          <div class="qa-item">
+            <dt>04 // 如何联系你？</dt>
+            <dd>
+              你可以通过 <a href={SITE_CONFIG.author.githubUrl} target="_blank" rel="noopener noreferrer">GitHub</a> 或在仓库提交 Issue 与我联系。
+            </dd>
+          </div>
+
+          <div class="qa-item">
+            <dt>05 // 关于版权与站点命名</dt>
+            <dd>
+              网站源码基于 <strong>AGPL-3.0</strong> 开源；个人文章与图片归作者所有。当前站点名称与域名处于暂定状态，未来将在 <code>src/site.config.ts</code> 中统一更新。
+            </dd>
+          </div>
+        </dl>
+      </section>
+    </div>
   </div>
-
-  <style>
-    .about-bg {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      background-image: url('/Pic/hero.jpg');
-      background-repeat: no-repeat;
-      background-position: center;
-      background-size: cover;
-      z-index: -1;
-      pointer-events: none;
-    }
-
-    .about-bg::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(to bottom, rgba(15,17,21,0.4) 0%, var(--color-bg) 100%);
-      z-index: 1;
-    }
-
-    .button {
-      display: inline-block;
-      padding: 0.8rem 1.5rem;
-      border-radius: 50px;
-      background: var(--color-primary);
-      color: white;
-      text-decoration: none;
-      font-weight: 600;
-      transition: transform 0.2s, box-shadow 0.2s;
-      border: 2px solid var(--color-primary);
-    }
-
-    .button:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 4px 15px rgba(var(--color-primary-rgb), 0.4);
-    }
-
-    .button-outline {
-      background: transparent;
-      color: var(--color-primary);
-    }
-
-  </style>
 </Layout>
+
+<style>
+  .about-grid {
+    display: grid;
+    grid-template-columns: minmax(290px, 420px) minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .specimen-inner {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+  }
+
+  .specimen-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--color-text-muted);
+    padding-block-end: 0.65rem;
+    border-block-end: 1px solid var(--color-rule);
+  }
+
+  .specimen-media {
+    aspect-ratio: 16 / 10;
+    background: var(--color-surface-muted);
+    border: 1px solid var(--color-rule-strong);
+    overflow: hidden;
+  }
+
+  .specimen-cover {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .specimen-profile {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+  }
+
+  .specimen-avatar {
+    inline-size: 60px;
+    block-size: 60px;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border: 2px solid var(--color-accent);
+    flex-shrink: 0;
+  }
+
+  .specimen-profile h1 {
+    font-size: 1.6rem;
+  }
+
+  .specimen-handle {
+    font-size: 0.74rem;
+    color: var(--color-text-muted);
+    margin-block-start: 0.2rem;
+  }
+
+  .specimen-bio {
+    font-size: 0.92rem;
+    line-height: 1.65;
+    color: var(--color-text-muted);
+  }
+
+  .specimen-actions {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.6rem;
+  }
+
+  .spec-btn {
+    padding: 0.6rem 0.85rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    border: 1px solid var(--color-rule-strong);
+    background: var(--color-surface-elevated);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .spec-btn-solid {
+    background: var(--color-rule-strong);
+    color: var(--color-bg);
+  }
+
+  .spec-btn:hover {
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+    border-color: var(--color-accent);
+  }
+
+  /* Q&A Section */
+  .about-qa {
+    padding: clamp(1.25rem, 3vw, 2.25rem);
+    border-block-start: 6px solid var(--color-emerald);
+  }
+
+  .qa-head {
+    padding-block-end: 0.9rem;
+    border-block-end: 2px solid var(--color-rule-strong);
+  }
+
+  .qa-head h2 {
+    margin-block-start: 0.25rem;
+    font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.2rem);
+  }
+
+  .qa-list {
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .qa-item {
+    padding-block: 1.2rem;
+    border-block-end: 1px solid var(--color-rule);
+  }
+
+  .qa-item:last-child {
+    border-block-end: 0;
+    padding-block-end: 0;
+  }
+
+  .qa-item dt {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.08rem;
+    margin-block-end: 0.45rem;
+  }
+
+  .qa-item dd {
+    margin: 0;
+    color: var(--color-text-muted);
+    line-height: 1.7;
+    font-size: 0.95rem;
+  }
+
+  .qa-item a {
+    color: var(--color-accent);
+    text-decoration: underline;
+  }
+
+  .qa-item code {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    padding: 0.1em 0.35em;
+    background: var(--color-code-bg);
+    border: 1px solid var(--color-rule);
+  }
+
+  @media (max-width: 900px) {
+    .about-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

@@ -1,27 +1,34 @@
-# Yukari's LEAF 🍃
+# UNTITLED // LOG (Provisional)
 
-Welcome to my personal blog space! 
+Personal blog and knowledge index built with **Astro** in a functional **Neo-Swiss** editorial grid style.  
+The blog name and target domain are currently provisional and centralized in `src/site.config.ts` so they can be updated cleanly once finalized.
 
-This repository houses the source code and articles for **Yukari.online**. Here, I share my thoughts, learnings, and experiences across various topics in a quiet, "Wabi-sabi" inspired corner of the internet.
+## Key Features
 
-## 🌟 About the Blog
+- **Neo-Swiss Functional Grid**: Modular masthead, category composition spectrum bar, Grid / Dense Index view switcher, and sticky category directory on desktop landscape, adapting cleanly to mobile portrait.
+- **Adaptive Light & Dark Themes**: Powered by native CSS `color-scheme: light dark` and `light-dark()`, with FOUC prevention, system-preference tracking, and a persistent header toggle that also synchronizes Mermaid diagrams and Giscus comments.
+- **Full-Text Client Search**: Native `<dialog>` command palette (`/` or `Ctrl/Cmd + K`) powered by a prerendered `/search-index.json` endpoint.
+- **Rich Technical Markdown**: Supports LaTeX math (`remark-math` + `rehype-katex`), dynamic Mermaid diagrams, responsive tables, copy-to-clipboard code blocks, and `/Public/` media path mapping.
+- **Mobile-First Article Reader**: Desktop sticky TOC + directory rail paired with a swipeable native modal `<dialog>` navigation drawer on mobile portrait.
 
-The content primarily revolves around:
-- **Tech & Tinkering**: Explorations into hardware, software, and DIY projects (like Raspberry Pi MIDI keyboards).
-- **Language Learning**: My personal journey and insights into language acquisition.
-- **Odds and Ends**: Miscellaneous thoughts, daily records, and everything else that catches my interest.
+## Quick Configuration (Renaming Site & Domain)
 
-## 🔗 Visit the Website
+1. Edit `src/site.config.ts` to update `title`, `brandPrimary`, `brandSecondary`, `brandStatus`, `domainNote`, author dossier, category accent themes, and Giscus settings.
+2. Update `site` in `astro.config.mjs` when switching to the final production domain.
 
-You can read all the articles and explore the blog directly at:
-👉 **[Yukari.online](https://yukari.online)**
+## Architecture Documentation
 
-## 📚 Technical Details
+For full technical architecture, directory structure, content frontmatter conventions, and maintenance instructions, see **[Webmaster's Manual](content/posts/Odds_and_ends/Webmaster's_Manual.md)**.
 
-If you are interested in the technical architecture or want to know how this site is built (using Astro), please refer to the internal documentation: **[Webmaster's Manual](content/posts/Odds_and_ends/Webmaster's_Manual.md)**.
+## Local Development
 
-## 📜 Copyright & License
+```bash
+npm install
+npm run dev
+npm run build
+```
 
-While the underlying website source code is open-source (AGPL-3.0), the **content, articles, and images** (specifically, all content within the `/content` and `/public` directories) belong to me and may not be repurposed, modified, or republished without explicit permission.
+## License
 
-Thank you for dropping by!
+- Source code is licensed under **AGPL-3.0** (`LICENSE`).
+- All personal articles, notes, and media assets under `content/` and `public/` remain the intellectual property of the author and may not be repurposed or republished without explicit permission.

@@ -1,47 +1,121 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import { getCollection } from 'astro:content';
+import { SITE_CONFIG } from '../../site.config';
+import {
+  buildCategoryTree,
+  computeReadingStats,
+  formatMonthDay,
+  getCategoryMeta,
+  getPostSummary,
+  getPublishedPosts,
+} from '../../utils/posts';
 
-const allPosts = await getCollection('posts');
-const sortedPosts = allPosts.sort((a, b) => 
-  new Date(b.data.date || new Date()).getTime() - new Date(a.data.date || new Date()).getTime()
-);
+const sortedPosts = await getPublishedPosts();
+const categoryTree = buildCategoryTree(sortedPosts);
+
+// Group entries by publication year for the Swiss chronological ledger
+const groupedByYear = new Map<
+  string,
+  Array<{
+    id: string;
+    title: string;
+    summary: string;
+    monthDay: string;
+    categories: string[];
+    primaryCat: string;
+    catMeta: ReturnType<typeof getCategoryMeta>;
+    minutes: number;
+  }>
+>();
+
+sortedPosts.forEach((post, index) => {
+  const dateObj = post.data.date ? new Date(post.data.date) : null;
+  const year = dateObj && !Number.isNaN(dateObj.getTime()) ? String(dateObj.getFullYear()) : 'UNDATED';
+  const primaryCat = post.data.categories?.[0] ?? 'Uncategorized';
+  const rawBody = 'body' in post && typeof post.body === 'string' ? post.body : '';
+  const stats = computeReadingStats(rawBody);
+
+  const list = groupedByYear.get(year) ?? [];
+  list.push({
+    id: post.id,
+    title: post.data.title || post.id,
+    summary: getPostSummary(post),
+    monthDay: formatMonthDay(post.data.date),
+    categories: post.data.categories ?? [],
+    primaryCat,
+    catMeta: getCategoryMeta(primaryCat, index),
+    minutes: stats.minutes,
+  });
+  groupedByYear.set(year, list);
+});
+
+const yearSections = Array.from(groupedByYear.entries());
 ---
 
-<Layout title="Archives - Yukari's LEAF">
-  <div class="container animate-in archives-page">
-    <header style="margin-bottom: 3rem;">
-      <h1 style="font-size: 3rem; margin-bottom: 0.5rem;">Archives</h1>
-      <p style="color: var(--color-text-muted);">Explore all my notes and thoughts.</p>
+<Layout title={`Archives — ${SITE_CONFIG.brandPrimary} ${SITE_CONFIG.brandSecondary}`}>
+  <div class="swiss-shell archives-page">
+    <header class="archives-header swiss-panel">
+      <div class="archives-header-main">
+        <span class="eyebrow tnum">CHRONOLOGICAL LEDGER // {sortedPosts.length} RECORDS</span>
+        <h1>Archives</h1>
+        <p class="archives-lead">
+          Complete reverse-chronological catalog across all published disciplines and notes.
+        </p>
+      </div>
+
+      <div class="archives-filters" role="group" aria-label="Filter archives by category">
+        <button type="button" class="archive-filter-btn is-active" data-archive-filter="ALL" aria-pressed="true">
+          ALL ({sortedPosts.length})
+        </button>
+        {categoryTree.map(([cat, catPosts], idx) => {
+          const meta = getCategoryMeta(cat, idx);
+          return (
+            <button
+              type="button"
+              class="archive-filter-btn"
+              data-archive-filter={cat}
+              aria-pressed="false"
+              style={`--chip-accent: ${meta.accentVar};`}
+            >
+              <span class="archive-dot" aria-hidden="true"></span>
+              <span>{cat}</span>
+              <span class="tnum">({catPosts.length})</span>
+            </button>
+          );
+        })}
+      </div>
     </header>
 
-    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
-      {sortedPosts.map((post, index) => (
-        <a href={`/posts/${post.id}`} class={`glass-panel delay-${Math.min(index, 3)}`} style="display: block; text-decoration: none;">
-          <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-            <div>
-              <h3 style="font-size: 1.4rem; margin-bottom: 0.5rem; color: var(--color-text);">{post.data.title || post.id}</h3>
-              <p class="archive-summary" style="color: var(--color-text-muted); font-size: 0.95rem; line-height: 1.5;">
-                {post.data.summary || post.data.description || 'No summary provided.'}
-              </p>
-            </div>
-            {post.data.date && (
-              <div style="background: rgba(16, 185, 129, 0.1); color: var(--color-primary); padding: 0.4rem 0.8rem; border-radius: 8px; font-size: 0.85rem; font-weight: 600; white-space: nowrap; margin-left: 1rem;">
-                {new Date(post.data.date).toLocaleDateString('zh-CN', { year: 'numeric', month: 'short', day: 'numeric' })}
-              </div>
-            )}
+    <div class="ledger-sections">
+      {yearSections.map(([year, entries]) => (
+        <section class="year-block" data-year-section>
+          <div class="year-rail">
+            <h2 class="year-numeral tnum">{year}</h2>
+            <span class="year-count eyebrow tnum" data-year-count>{entries.length} ENTRIES</span>
           </div>
-          
-          {post.data.categories && post.data.categories.length > 0 && (
-            <div style="display: flex; gap: 0.5rem; margin-top: 1.5rem;">
-              {post.data.categories.map(cat => (
-                <span style="font-size: 0.8rem; color: var(--color-text-muted); background: var(--color-surface-hover); padding: 0.2rem 0.6rem; border-radius: 4px;">
-                  #{cat}
-                </span>
-              ))}
-            </div>
-          )}
-        </a>
+
+          <ol class="ledger-list">
+            {entries.map((entry) => (
+              <li
+                class="ledger-row"
+                data-categories={entry.categories.join('|')}
+                style={`--row-accent: ${entry.catMeta.accentVar};`}
+              >
+                <a href={`/posts/${entry.id}`} class="ledger-link">
+                  <span class="ledger-date tnum">{entry.monthDay}</span>
+                  <span class="cat-chip" style={`--chip-accent: ${entry.catMeta.accentVar};`}>
+                    <span class="cat-chip-code">{entry.catMeta.shortLabel}</span>
+                  </span>
+                  <div class="ledger-main">
+                    <h3 class="ledger-title">{entry.title}</h3>
+                    <p class="ledger-summary">{entry.summary}</p>
+                  </div>
+                  <span class="ledger-meta tnum">{entry.minutes}m →</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </section>
       ))}
     </div>
   </div>
@@ -49,17 +123,254 @@ const sortedPosts = allPosts.sort((a, b) =>
 
 <style>
   .archives-page {
-    max-width: 1100px;
-    padding-top: 8rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
   }
 
-  .archive-summary {
-    max-width: 75ch;
+  .archives-header {
+    padding: clamp(1.25rem, 3vw, 2.25rem);
+    border-block-start: 6px solid var(--color-cobalt);
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
   }
 
-  @media (max-width: 720px) {
-    .archives-page {
-      padding-top: 7rem;
+  .archives-header h1 {
+    font-size: clamp(2rem, 1.4rem + 2.4vw, 3.3rem);
+    margin-block-start: 0.35rem;
+  }
+
+  .archives-lead {
+    margin-block-start: 0.5rem;
+    color: var(--color-text-muted);
+    max-inline-size: 62ch;
+  }
+
+  .archives-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    padding-block-start: 1rem;
+    border-block-start: 1px solid var(--color-rule);
+  }
+
+  .archive-filter-btn {
+    min-block-size: 34px;
+    padding: 0.3rem 0.65rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-shrink: 0;
+    white-space: nowrap;
+    background: var(--color-surface-elevated);
+    color: var(--color-text);
+    border: 1px solid var(--color-rule);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .archive-dot {
+    inline-size: 8px;
+    block-size: 8px;
+    background: var(--chip-accent, var(--color-accent));
+  }
+
+  .archive-filter-btn.is-active {
+    background: var(--color-rule-strong);
+    color: var(--color-bg);
+    border-color: var(--color-rule-strong);
+  }
+
+  .ledger-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 2.5rem;
+  }
+
+  .year-block {
+    display: grid;
+    grid-template-columns: 180px minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .year-block[hidden] {
+    display: none;
+  }
+
+  .year-rail {
+    position: sticky;
+    inset-block-start: calc(var(--header-height) + 1.25rem);
+    padding-block-start: 0.25rem;
+    border-block-start: 4px solid var(--color-rule-strong);
+  }
+
+  .year-numeral {
+    font-size: clamp(2.2rem, 1.8rem + 1.5vw, 3.1rem);
+    line-height: 1;
+    margin-block-start: 0.35rem;
+  }
+
+  .year-count {
+    display: block;
+    margin-block-start: 0.35rem;
+  }
+
+  .ledger-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-block-start: 2px solid var(--color-rule-strong);
+    background: var(--color-surface);
+    border-inline: 1px solid var(--color-rule);
+  }
+
+  .ledger-row {
+    border-block-end: 1px solid var(--color-rule);
+    border-inline-start: 4px solid var(--row-accent);
+  }
+
+  .ledger-row[hidden] {
+    display: none;
+  }
+
+  .ledger-link {
+    display: grid;
+    grid-template-columns: 64px auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.75rem 1rem;
+    padding: 1rem 1.15rem;
+    transition: background-color 0.14s ease;
+  }
+
+  .ledger-link:hover {
+    background: var(--color-surface-elevated);
+  }
+
+  .ledger-link:hover .ledger-title {
+    color: var(--row-accent);
+  }
+
+  .ledger-date {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--color-text-muted);
+    padding-block-start: 0.18rem;
+  }
+
+  .ledger-title {
+    font-size: 1.06rem;
+    line-height: 1.3;
+    transition: color 0.14s ease;
+  }
+
+  .ledger-summary {
+    margin-block-start: 0.3rem;
+    font-size: 0.86rem;
+    color: var(--color-text-muted);
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+
+  .ledger-meta {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--row-accent);
+    white-space: nowrap;
+    padding-block-start: 0.2rem;
+  }
+
+  @media (max-width: 860px) {
+    .year-block {
+      grid-template-columns: 1fr;
+      gap: 0.85rem;
+    }
+
+    .year-rail {
+      position: static;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding-block: 0.5rem;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .archives-filters {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .archives-filters::-webkit-scrollbar {
+      display: none;
+    }
+
+    .ledger-link {
+      grid-template-columns: auto auto 1fr;
+      align-items: center;
+      gap: 0.45rem 0.65rem;
+      padding: 0.9rem;
+    }
+
+    .ledger-link .cat-chip {
+      justify-self: start;
+    }
+
+    .ledger-main {
+      grid-column: 1 / -1;
+      order: 3;
+    }
+
+    .ledger-meta {
+      justify-self: end;
     }
   }
 </style>
+
+<script>
+  const setupArchivesFilter = () => {
+    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('.archive-filter-btn'));
+    const yearBlocks = Array.from(document.querySelectorAll<HTMLElement>('[data-year-section]'));
+    if (buttons.length === 0 || yearBlocks.length === 0) return;
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const selected = btn.dataset.archiveFilter ?? 'ALL';
+
+        buttons.forEach((b) => {
+          const isCurrent = b === btn;
+          b.classList.toggle('is-active', isCurrent);
+          b.setAttribute('aria-pressed', isCurrent ? 'true' : 'false');
+        });
+
+        yearBlocks.forEach((block) => {
+          const rows = Array.from(block.querySelectorAll<HTMLElement>('.ledger-row'));
+          let visibleInYear = 0;
+
+          rows.forEach((row) => {
+            const cats = (row.dataset.categories ?? '').split('|').filter(Boolean);
+            const show = selected === 'ALL' || cats.includes(selected);
+            row.hidden = !show;
+            if (show) visibleInYear += 1;
+          });
+
+          block.hidden = visibleInYear === 0;
+          const countEl = block.querySelector('[data-year-count]');
+          if (countEl) {
+            countEl.textContent = `${visibleInYear} ${visibleInYear === 1 ? 'ENTRY' : 'ENTRIES'}`;
+          }
+        });
+      });
+    });
+  };
+
+  document.addEventListener('astro:page-load', setupArchivesFilter);
+</script>
