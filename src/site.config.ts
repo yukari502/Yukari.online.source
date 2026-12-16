@@ -20,16 +20,16 @@ export const SITE_CONFIG = {
   brandStatus: 'PROVISIONAL',
   domainNote: 'DOMAIN TBD',
   description:
-    'A functional Swiss-grid personal knowledge log: hardware tinkering, language acquisition, plant physiology, genetics, and notes.',
-  tagline: 'FUNCTIONAL NOTES // SYSTEMS, BIOLOGY, LANGUAGE & HARDWARE',
-  locale: 'zh-CN',
+    'Field notes: Anime,Games,Comics,Hardware,Lang learning,and side Quests that got delightfully out of hand.',
+  tagline: 'NOTES IN PROGRESS // ANIME, GAMES, COMICS, HARDWARE, LANGUAGES, BIOLOGY & ODDITIES',
+  locale: 'en',
 
   // Author dossier
   author: {
     name: 'Yukari',
     handle: '@yukari502',
-    role: 'Builder · Tinkerer · Biology & Tech Notes',
-    bio: '一个爱玩、爱技术、爱二次元、喜欢折腾的玩家。记录硬件折腾、语言学习、植物生理学与遗传学笔记。',
+    role: 'Builder · Tinkerer · Bio, Tech & Side Quests',
+    bio: 'A serial tinkerer fueled by Anime,tech, and curiosity. Notes on Hardware Hacks, Lang-learning, and whatever rabbit hole won this week.',
     avatar: '/Pic/avatar.png',
     coverPlate: '/Pic/hero.jpg',
     githubUrl: 'https://github.com/yukari502',
