@@ -255,7 +255,9 @@ const isNavActive = (href: string): boolean => {
           <span class="eyebrow">PUBLICATION // STATUS</span>
           <p class="footer-brand tnum">
             {SITE_CONFIG.brandPrimary} {SITE_CONFIG.brandSeparator} {SITE_CONFIG.brandSecondary}
-            <span class="footer-tag">[{SITE_CONFIG.brandStatus} · {SITE_CONFIG.domainNote}]</span>
+            <span class="footer-tag">
+              [{[SITE_CONFIG.brandStatus, SITE_CONFIG.domainNote].filter(Boolean).join(' · ')}]
+            </span>
           </p>
         </div>
 

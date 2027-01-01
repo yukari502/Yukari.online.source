@@ -55,7 +55,7 @@ const latestDate = enrichedPosts[0]?.date ?? '----.--.--';
       <div class="masthead-primary swiss-panel">
         <div class="masthead-meta-row">
           <span class="eyebrow tnum">
-            {SITE_CONFIG.brandStatus} · {SITE_CONFIG.domainNote}
+            {[SITE_CONFIG.brandStatus, SITE_CONFIG.domainNote].filter(Boolean).join(' · ')}
           </span>
           <span class="eyebrow tnum">
             ENTRIES: {String(totalPosts).padStart(2, '0')} · UPDATED {latestDate}

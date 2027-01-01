@@ -1,7 +1,7 @@
-# UNTITLED // LOG (Provisional)
+# yukari502 // log
 
 Personal blog and knowledge index built with **Astro** in a functional **Neo-Swiss** editorial grid style.  
-The production domain is configured as `https://yukari502.fyi`, while the blog title remains provisional and centralized in `src/site.config.ts` so it can be updated cleanly anytime.
+Configured for `https://yukari502.fyi`, with branding and site metadata centralized in `src/site.config.ts`.
 
 ## Key Features
 

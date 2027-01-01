@@ -20,7 +20,7 @@ const updatedAt = formatTabularDate(aboutEntry?.data.date);
           <div class="specimen-inner">
             <div class="specimen-header tnum">
               <span>SPECIMEN // 00</span>
-              <span>{SITE_CONFIG.brandStatus}</span>
+              <span>{SITE_CONFIG.brandStatus || SITE_CONFIG.domainNote}</span>
             </div>
 
             <img

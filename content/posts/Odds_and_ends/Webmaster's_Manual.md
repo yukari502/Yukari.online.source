@@ -8,7 +8,7 @@ description = "Technical architecture, Neo-Swiss design system, responsive layou
 
 Welcome to the technical manual for this blog. Built on **Astro**, the site uses a functional **Neo-Swiss** grid system engineered for both desktop landscape and mobile portrait viewports, with native light and dark mode support.
 
-Because the final blog name is currently provisional, all branding and identity metadata are centralized in a single configuration module (with the target domain currently configured as `https://yukari502.fyi`).
+All branding, domain (`https://yukari502.fyi`), and identity metadata are centralized in a single configuration module (`src/site.config.ts`) so they can be adjusted anytime.
 
 ## License
 
@@ -72,7 +72,7 @@ You are free to fork, modify, and distribute the source code under AGPLv3. Howev
 
 Use this checklist whenever you want to finalize the site identity, switch domains, tune colors, add categories, or update deployments.
 
-### 1. Finalize Blog Name, Provisional Badges & Author Info
+### 1. Site Name, Status Badge & Author Info
 
 All identity strings live in `src/site.config.ts`:
 

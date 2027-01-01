@@ -11,13 +11,13 @@ export interface CategoryTheme {
 }
 
 export const SITE_CONFIG = {
-  // Tentative identity (easily replaceable once final blog name is chosen)
-  title: 'YUKARI // UNTITLED LOG',
-  titleTemplate: '%s — UNTITLED LOG',
-  brandPrimary: 'UNTITLED',
+  // Site identity & domain metadata
+  title: 'yukari502 // log',
+  titleTemplate: '%s — yukari502 // log',
+  brandPrimary: 'yukari502',
   brandSeparator: '//',
-  brandSecondary: 'LOG',
-  brandStatus: 'PROVISIONAL',
+  brandSecondary: 'log',
+  brandStatus: '',
   domainNote: 'yukari502.fyi',
   description:
     'Field notes: Anime,Games,Comics,Hardware,Lang learning,and side Quests that got delightfully out of hand.',
