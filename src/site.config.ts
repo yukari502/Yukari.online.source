@@ -12,9 +12,9 @@ export interface CategoryTheme {
 
 export const SITE_CONFIG = {
   // Site identity & domain metadata
-  title: 'yukari502 // log',
-  titleTemplate: '%s — yukari502 // log',
-  brandPrimary: 'yukari502',
+  title: 'Yukari502 // log',
+  titleTemplate: '%s — Yukari502 // log',
+  brandPrimary: 'Yukari502',
   brandSeparator: '//',
   brandSecondary: 'log',
   brandStatus: '',

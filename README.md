@@ -1,4 +1,4 @@
-# yukari502 // log
+# Yukari502 // log
 
 Personal blog and knowledge index built with **Astro** in a functional **Neo-Swiss** editorial grid style.  
 Configured for `https://yukari502.fyi`, with branding and site metadata centralized in `src/site.config.ts`.
