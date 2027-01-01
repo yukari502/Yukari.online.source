@@ -1,7 +1,7 @@
 # UNTITLED // LOG (Provisional)
 
 Personal blog and knowledge index built with **Astro** in a functional **Neo-Swiss** editorial grid style.  
-The blog name and target domain are currently provisional and centralized in `src/site.config.ts` so they can be updated cleanly once finalized.
+The production domain is configured as `https://yukari502.fyi`, while the blog title remains provisional and centralized in `src/site.config.ts` so it can be updated cleanly anytime.
 
 ## Key Features
 

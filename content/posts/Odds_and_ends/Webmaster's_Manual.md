@@ -8,7 +8,7 @@ description = "Technical architecture, Neo-Swiss design system, responsive layou
 
 Welcome to the technical manual for this blog. Built on **Astro**, the site uses a functional **Neo-Swiss** grid system engineered for both desktop landscape and mobile portrait viewports, with native light and dark mode support.
 
-Because the final blog name and domain are currently provisional, all branding and identity metadata are centralized in a single configuration module.
+Because the final blog name is currently provisional, all branding and identity metadata are centralized in a single configuration module (with the target domain currently configured as `https://yukari502.fyi`).
 
 ## License
 
@@ -101,11 +101,20 @@ export const SITE_CONFIG = {
      - **About Page Card**: Rendered in `src/pages/about.astro` using `src/components/HoloCard.astro`, displaying `SITE_CONFIG.author.avatar` in a `1:1` specimen portrait frame (falling back to `coverPlate`) above a typographic author identity block (`name`, `handle`, and `role`).
   3. **About Page Long-Form Prose**: Update `content/about.md` to edit the About page body directly (single source of truth).
 
-### 2. Switch Domain & Cloudflare Worker Name
+### 2. Switch Domain & Cloudflare Worker Setup
 
-1. **`astro.config.mjs`**: Change `site: 'https://yukari.online'` to your final HTTPS origin (required for `@astrojs/sitemap` and canonical/OpenGraph URLs).
-2. **`wrangler.jsonc`**: Change `"name": "astro-temp"` to your Cloudflare Worker/Pages project name if deploying via Wrangler CLI.
-3. **Cloudflare Dashboard**: Bind your custom domain under **Workers & Pages → Settings → Domains & Routes**, then redeploy.
+1. **`astro.config.mjs`**: Set `site: 'https://yukari502.fyi'` (or your new HTTPS origin; required for `@astrojs/sitemap`, canonical links, and OpenGraph URLs).
+2. **`src/site.config.ts`**: Update `domainNote` (currently `'yukari502.fyi'`) to match the domain badge shown in the homepage masthead and footer.
+3. **`wrangler.jsonc`**: Keep `"name"` aligned with the exact Worker name in your Cloudflare Dashboard (currently `"astro-temp"`). Changing `"name"` creates/targets a different Worker unless renamed intentionally.
+4. **Cloudflare Dashboard — Worker Builds Configuration**:
+   Under **Workers & Pages → `<your worker>` → Settings → Build**:
+   - **Build command**: `npm run build` (must run before deploy so Astro generates `dist/` and `@astrojs/cloudflare/entrypoints/server`)
+   - **Deploy command**: `npx wrangler deploy`
+   - **Build Token**: Make sure an active Build Token is selected in Worker Builds settings if prompted.
+5. **Cloudflare Dashboard — Bind Custom Domain**:
+   Under **Workers & Pages → `<your worker>` → Settings → Domains & Routes → + Add → Custom Domain**:
+   - Add `yukari502.fyi` (Cloudflare automatically manages the DNS record and TLS certificate when DNS is hosted on Cloudflare).
+   - Optionally configure a redirect rule or secondary custom domain for `www.yukari502.fyi` → `https://yukari502.fyi` so canonical URLs stay consistent, and remove any retired domain binding.
 
 ### 3. Adding a New Category (Automatic Fallback vs. Manual Customization)
 

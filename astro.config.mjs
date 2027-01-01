@@ -32,7 +32,7 @@ function rehypePublicPath() {
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://yukari.online',
+  site: 'https://yukari502.fyi',
   integrations: [sitemap()],
 
   markdown: {

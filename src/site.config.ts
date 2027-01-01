@@ -11,14 +11,14 @@ export interface CategoryTheme {
 }
 
 export const SITE_CONFIG = {
-  // Tentative identity (easily replaceable once final blog name and domain are chosen)
+  // Tentative identity (easily replaceable once final blog name is chosen)
   title: 'YUKARI // UNTITLED LOG',
   titleTemplate: '%s — UNTITLED LOG',
   brandPrimary: 'UNTITLED',
   brandSeparator: '//',
   brandSecondary: 'LOG',
   brandStatus: 'PROVISIONAL',
-  domainNote: 'DOMAIN TBD',
+  domainNote: 'yukari502.fyi',
   description:
     'Field notes: Anime,Games,Comics,Hardware,Lang learning,and side Quests that got delightfully out of hand.',
   tagline: 'NOTES IN PROGRESS // ANIME, GAMES, COMICS, HARDWARE, LANGUAGES, BIOLOGY & ODDITIES',
